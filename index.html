@@ -77,6 +77,113 @@
       box-shadow: inset 0 0 100px rgba(255, 42, 72, 0.72);
     }
 
+    #vignette-overlay.toxic-alert {
+      animation: toxicAlertPulse 0.75s ease-in-out infinite alternate;
+    }
+
+    @keyframes toxicAlertPulse {
+      from {
+        box-shadow: inset 0 0 95px rgba(82, 255, 42, 0.42), inset 0 0 26px rgba(255, 36, 56, 0.45);
+      }
+      to {
+        box-shadow: inset 0 0 135px rgba(255, 36, 56, 0.56), inset 0 0 38px rgba(102, 255, 48, 0.55);
+      }
+    }
+
+    /* ==========================================================
+       RETRO 1970s HK COMIC SPEECH BUBBLES (街坊經典對白)
+    ========================================================== */
+    #chatter-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 11;
+      overflow: hidden;
+    }
+
+    .hk-comic-bubble {
+      position: absolute;
+      max-width: min(230px, 44vw);
+      padding: 8px 13px 9px;
+      background: linear-gradient(180deg, #fffdf0 0%, #f5ebd0 100%);
+      color: #1c1514;
+      border: 3px solid #1b1313;
+      border-radius: 14px;
+      box-shadow:
+        4px 4px 0 rgba(20, 12, 16, 0.9),
+        0 0 18px rgba(255, 224, 125, 0.35);
+      font-family: 'Noto Sans TC', sans-serif;
+      transform-origin: center bottom;
+      animation: comicBubbleAnim 3.6s cubic-bezier(0.18, 1.28, 0.32, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    .hk-comic-bubble .bubble-tag {
+      display: inline-block;
+      margin-bottom: 3px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #c92232;
+      color: #fff8e6;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .hk-comic-bubble .bubble-text {
+      display: block;
+      font-size: clamp(13px, 1.65vw, 16px);
+      font-weight: 900;
+      line-height: 1.25;
+      color: #191212;
+      letter-spacing: 0.03em;
+    }
+
+    /* Speech tail pointing toward left or right tenement window */
+    .hk-comic-bubble::before,
+    .hk-comic-bubble::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 0;
+      height: 0;
+      border-style: solid;
+    }
+
+    .hk-comic-bubble.from-left::before {
+      left: -13px;
+      margin-top: -8px;
+      border-width: 8px 13px 8px 0;
+      border-color: transparent #1b1313 transparent transparent;
+    }
+    .hk-comic-bubble.from-left::after {
+      left: -8px;
+      margin-top: -5px;
+      border-width: 5px 9px 5px 0;
+      border-color: transparent #f8efd7 transparent transparent;
+    }
+
+    .hk-comic-bubble.from-right::before {
+      right: -13px;
+      margin-top: -8px;
+      border-width: 8px 0 8px 13px;
+      border-color: transparent transparent transparent #1b1313;
+    }
+    .hk-comic-bubble.from-right::after {
+      right: -8px;
+      margin-top: -5px;
+      border-width: 5px 0 5px 9px;
+      border-color: transparent transparent transparent #f8efd7;
+    }
+
+    @keyframes comicBubbleAnim {
+      0% { opacity: 0; transform: translate(0, 12px) scale(0.45) rotate(-3deg); }
+      11% { opacity: 1; transform: translate(0, -3px) scale(1.07) rotate(1deg); }
+      18% { opacity: 1; transform: translate(0, 0) scale(1.0) rotate(0deg); }
+      82% { opacity: 1; transform: translate(0, -4px) scale(1.0) rotate(0deg); }
+      100% { opacity: 0; transform: translate(0, -18px) scale(0.92) rotate(0deg); }
+    }
+
     /* Floating world-space popups layer */
     #popup-layer {
       position: fixed;
@@ -472,6 +579,47 @@
       display: inline-flex;
     }
 
+    #challenge-banner {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(24, 58, 12, 0.94), rgba(118, 14, 26, 0.94));
+      border: 2px solid #88ff3b;
+      box-shadow: 0 0 22px rgba(108, 255, 42, 0.65), 0 0 14px rgba(255, 42, 68, 0.55);
+      font-size: clamp(12px, 1.55vw, 14px);
+      font-weight: 900;
+      color: #f4ffcf;
+      letter-spacing: 0.05em;
+      animation: alertPulse 0.42s ease-in-out infinite alternate;
+    }
+
+    #challenge-banner.active {
+      display: inline-flex;
+    }
+
+    .challenge-bar-track {
+      width: 96px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(154, 255, 82, 0.45);
+      overflow: hidden;
+    }
+
+    #challenge-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ff3852, #99ff33);
+      transition: width 0.14s ease-out;
+    }
+
+    .hud-btn.muted-off {
+      opacity: 0.52;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
     @keyframes alertPulse {
       from { transform: scale(1); filter: brightness(1); }
       to { transform: scale(1.04); filter: brightness(1.22); }
@@ -505,6 +653,14 @@
         0 0 24px rgba(255, 204, 51, 0.9),
         0 0 44px rgba(255, 62, 108, 0.75);
       letter-spacing: 0.05em;
+    }
+
+    .toast-main.toxic {
+      color: #9eff42;
+      text-shadow:
+        0 4px 0 #4d0710,
+        0 0 24px rgba(132, 255, 42, 0.95),
+        0 0 46px rgba(255, 36, 62, 0.85);
     }
 
     .toast-sub {
@@ -983,6 +1139,7 @@
 <body>
   <div id="game-canvas-wrap"></div>
   <div id="vignette-overlay"></div>
+  <div id="chatter-layer"></div>
   <div id="popup-layer"></div>
 
   <!-- ========================================================
@@ -1024,12 +1181,18 @@
       </div>
 
       <div class="hud-controls">
-        <button class="hud-btn" id="btn-mute" title="Mute / Unmute (M)" aria-label="Toggle Audio">🔊</button>
+        <button class="hud-btn" id="btn-chatter-mute" title="Toggle Street Chatter Voice 街坊對白語音 (V)" aria-label="Toggle Street Chatter Voice">💬</button>
+        <button class="hud-btn" id="btn-mute" title="Mute / Unmute All (M)" aria-label="Toggle Audio">🔊</button>
         <button class="hud-btn" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
       </div>
     </div>
 
     <div class="hud-status-row">
+      <div id="challenge-banner">
+        <span>⚠️ 過關挑戰！</span>
+        <span id="challenge-count">挑戰剩餘: 20 / 20</span>
+        <div class="challenge-bar-track"><div id="challenge-bar-fill"></div></div>
+      </div>
       <div id="fever-banner">
         <span>☕ TEA TIME FEVER</span>
         <div class="fever-bar-track"><div id="fever-bar-fill"></div></div>
@@ -1163,8 +1326,34 @@
         this.masterGain = null;
         this.ambienceGain = null;
         this.muted = false;
+        this.chatterMuted = false;
+        this.cantoneseVoice = null;
         this.noiseBuffer = null;
         this.ambienceStarted = false;
+        this._initCantoneseVoice();
+      }
+
+      _initCantoneseVoice() {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+        const pickVoice = () => {
+          const voices = window.speechSynthesis.getVoices() || [];
+          this.cantoneseVoice =
+            voices.find(v => /^(zh[-_]?hk|yue)/i.test(v.lang)) ||
+            voices.find(v => /cantonese|hong\s*kong|sin[-_ ]?ji|hiugaai|hiumaan|wanlung/i.test(v.name)) ||
+            null;
+        };
+        pickVoice();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+        }
+      }
+
+      toggleChatterMute() {
+        this.chatterMuted = !this.chatterMuted;
+        if (this.chatterMuted && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+        return this.chatterMuted;
       }
 
       unlock() {
@@ -1189,6 +1378,9 @@
         this.muted = m;
         if (this.masterGain && this.ctx) {
           this.masterGain.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.02);
+        }
+        if (m && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
         }
       }
 
@@ -1436,6 +1628,83 @@
         this._tone(311.13, 0.34, 0.20, 'sawtooth', 0.11, 293.66);
         this._tone(277.18, 0.56, 0.20, 'sawtooth', 0.11, 261.63);
         this._tone(246.94, 0.78, 0.52, 'sawtooth', 0.12, 185.0);
+      }
+
+      playWarningSiren() {
+        this.unlock();
+        if (!this.ctx || this.muted) return;
+        // Dramatic retro dual-tone toxic alert siren (3 urgent cycles!)
+        for (let i = 0; i < 3; i++) {
+          const off = i * 0.42;
+          this._tone(480, off, 0.20, 'sawtooth', 0.14, 920);
+          this._tone(920, off + 0.20, 0.20, 'sawtooth', 0.12, 460);
+          this._tone(160, off, 0.18, 'square', 0.09, 130);
+        }
+      }
+
+      playChallengeClear() {
+        this.unlock();
+        // Celebratory "過關成功！LEVEL UP!" arcade victory fanfare
+        const melody = [
+          [523.25, 0.00, 0.09],
+          [659.25, 0.08, 0.09],
+          [783.99, 0.16, 0.09],
+          [1046.5, 0.24, 0.14],
+          [880.00, 0.36, 0.10],
+          [987.77, 0.46, 0.10],
+          [1046.5, 0.56, 0.36],
+          [1318.5, 0.56, 0.38]
+        ];
+        melody.forEach(([f, off, dur]) => {
+          this._tone(f, off, dur, 'square', 0.11);
+          this._tone(f * 0.5, off, dur, 'triangle', 0.11);
+        });
+      }
+
+      playChatterBlip(charCount = 6) {
+        this.unlock();
+        if (!this.ctx || this.muted || this.chatterMuted) return;
+        // Funny retro HK street megaphone / arcade chatter warble fallback
+        const count = Math.max(4, Math.min(8, charCount));
+        const basePitch = 300 + Math.random() * 180;
+        for (let i = 0; i < count; i++) {
+          const off = i * 0.055;
+          const f1 = basePitch * (0.85 + Math.random() * 0.55);
+          const f2 = f1 * (0.9 + Math.random() * 0.3);
+          this._tone(f1, off, 0.048, 'triangle', 0.11, f2);
+          if (i % 2 === 0) {
+            this._tone(f1 * 1.48, off, 0.04, 'square', 0.035, f2 * 1.4);
+          }
+        }
+      }
+
+      speakCantoneseChatter(phrase) {
+        if (this.muted || this.chatterMuted) return;
+        const clean = phrase.replace(/[「」]/g, '');
+        // Re-check voices in case browser finished loading them asynchronously
+        if (!this.cantoneseVoice && 'speechSynthesis' in window) {
+          const voices = window.speechSynthesis.getVoices() || [];
+          this.cantoneseVoice =
+            voices.find(v => /^(zh[-_]?hk|yue)/i.test(v.lang)) ||
+            voices.find(v => /cantonese|hong\s*kong|sin[-_ ]?ji|hiugaai|hiumaan|wanlung/i.test(v.name)) ||
+            null;
+        }
+        if (this.cantoneseVoice && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.voice = this.cantoneseVoice;
+            utter.lang = this.cantoneseVoice.lang || 'zh-HK';
+            utter.volume = 0.52;
+            utter.rate = 1.08 + Math.random() * 0.12;
+            utter.pitch = 0.92 + Math.random() * 0.28;
+            window.speechSynthesis.speak(utter);
+            return;
+          } catch (_) {
+            // Fall through to retro chatter blip
+          }
+        }
+        this.playChatterBlip(clean.length);
       }
     }
 
@@ -2053,6 +2322,59 @@
         ctx.fillRect(0, 0, 64, 64);
         return this._toTexture(c, true);
       }
+
+      // Glowing Toxic Gas Canister (毒氣罐) hazard-striped steel drum texture
+      static createToxicCanister() {
+        const c = this._makeCanvas(256, 256);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#253322';
+        ctx.fillRect(0, 0, 256, 256);
+
+        // Rusty grime patches
+        for (let i = 0; i < 18; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(110, 56, 22, 0.35)' : 'rgba(14, 24, 12, 0.35)';
+          ctx.fillRect(Math.random() * 256, Math.random() * 256, 24 + Math.random() * 44, 14 + Math.random() * 34);
+        }
+
+        // Bold yellow & black diagonal hazard stripe bands top & bottom
+        const drawHazardBand = (y0, h) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, y0, 256, h);
+          ctx.clip();
+          ctx.fillStyle = '#e5cf25';
+          ctx.fillRect(0, y0, 256, h);
+          ctx.fillStyle = '#181814';
+          for (let x = -40; x < 300; x += 28) {
+            ctx.beginPath();
+            ctx.moveTo(x, y0);
+            ctx.lineTo(x + 14, y0);
+            ctx.lineTo(x + 4, y0 + h);
+            ctx.lineTo(x - 10, y0 + h);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        };
+        drawHazardBand(18, 28);
+        drawHazardBand(210, 28);
+
+        // Glowing toxic-green warning label "毒氣"
+        ctx.fillStyle = '#12290e';
+        ctx.fillRect(0, 82, 256, 92);
+        ctx.strokeStyle = '#7dff2e';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 84, 248, 88);
+
+        ctx.fillStyle = '#a4ff4d';
+        ctx.font = '900 48px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('毒氣', 64, 128);
+        ctx.fillText('毒氣', 192, 128);
+
+        return this._toTexture(c, true);
+      }
     }
 
     /* =========================================================================
@@ -2068,6 +2390,23 @@
         this.laundryItems = [];
         this.waterDrips = [];
         this.airplane = null;
+        this.toxicAlertTarget = 0;
+        this.toxicAlertCurrent = 0;
+        this.normalFogColor = new THREE.Color(0x181124);
+        this.toxicFogColor = new THREE.Color(0x143310);
+        this.normalBgColor = new THREE.Color(0x110c1c);
+        this.toxicBgColor = new THREE.Color(0x12260f);
+
+        // Real 3D apartment window & balcony anchor points for Street Chatter speech bubbles
+        this.windowAnchors = [
+          { pos: new THREE.Vector3(-7.4, 7.6, -3.8), side: 'left', speaker: '4樓阿嬸' },
+          { pos: new THREE.Vector3(-7.4, 5.2, -3.4), side: 'left', speaker: '3樓師奶' },
+          { pos: new THREE.Vector3(-7.3, 3.3, -4.2), side: 'left', speaker: '2樓阿叔' },
+          { pos: new THREE.Vector3(7.4, 7.8, -3.8), side: 'right', speaker: '4樓包租公' },
+          { pos: new THREE.Vector3(7.4, 5.4, -3.5), side: 'right', speaker: '隔離屋阿婆' },
+          { pos: new THREE.Vector3(7.3, 3.5, -4.1), side: 'right', speaker: '樓下茶記伙記' }
+        ];
+
         this.airplaneState = {
           active: false,
           progress: 0,
@@ -2122,35 +2461,44 @@
 
       _buildLighting() {
         // Warm golden-hour hemisphere + strong key directional light for crisp 2.5D readability
-        const hemi = new THREE.HemisphereLight(0xffc99e, 0x262040, 1.05);
-        this.scene.add(hemi);
+        this.hemi = new THREE.HemisphereLight(0xffc99e, 0x262040, 1.05);
+        this.scene.add(this.hemi);
 
-        const dirKey = new THREE.DirectionalLight(0xffe1b8, 1.65);
-        dirKey.position.set(5.5, 15.5, 11.5);
-        dirKey.castShadow = true;
-        dirKey.shadow.mapSize.set(1024, 1024);
-        dirKey.shadow.camera.near = 2;
-        dirKey.shadow.camera.far = 36;
-        dirKey.shadow.camera.left = -10.5;
-        dirKey.shadow.camera.right = 10.5;
-        dirKey.shadow.camera.top = 15;
-        dirKey.shadow.camera.bottom = -2;
-        dirKey.shadow.bias = -0.0008;
-        this.scene.add(dirKey);
+        this.dirKey = new THREE.DirectionalLight(0xffe1b8, 1.65);
+        this.dirKey.position.set(5.5, 15.5, 11.5);
+        this.dirKey.castShadow = true;
+        this.dirKey.shadow.mapSize.set(1024, 1024);
+        this.dirKey.shadow.camera.near = 2;
+        this.dirKey.shadow.camera.far = 36;
+        this.dirKey.shadow.camera.left = -10.5;
+        this.dirKey.shadow.camera.right = 10.5;
+        this.dirKey.shadow.camera.top = 15;
+        this.dirKey.shadow.camera.bottom = -2;
+        this.dirKey.shadow.bias = -0.0008;
+        this.scene.add(this.dirKey);
 
         // Subtle cool cyan rim light from left alley neon & warm magenta/amber bounce from right
-        const rimLeft = new THREE.DirectionalLight(0x52e5ff, 0.72);
-        rimLeft.position.set(-10, 8, 5);
-        this.scene.add(rimLeft);
+        this.rimLeft = new THREE.DirectionalLight(0x52e5ff, 0.72);
+        this.rimLeft.position.set(-10, 8, 5);
+        this.scene.add(this.rimLeft);
 
-        const rimRight = new THREE.DirectionalLight(0xff6b8a, 0.68);
-        rimRight.position.set(10, 7, 4);
-        this.scene.add(rimRight);
+        this.rimRight = new THREE.DirectionalLight(0xff6b8a, 0.68);
+        this.rimRight.position.set(10, 7, 4);
+        this.scene.add(this.rimRight);
 
         // Dedicated soft front fill so falling snacks & character faces always pop clearly
-        const frontFill = new THREE.PointLight(0xfff1d6, 1.4, 24, 1.2);
-        frontFill.position.set(0, 5.5, 8.5);
-        this.scene.add(frontFill);
+        this.frontFill = new THREE.PointLight(0xfff1d6, 1.4, 24, 1.2);
+        this.frontFill.position.set(0, 5.5, 8.5);
+        this.scene.add(this.frontFill);
+
+        // Eerie toxic-green / red siren alert light (intensity 0 normally, pulses during Survival Challenge!)
+        this.alertLight = new THREE.PointLight(0x5eff2e, 0, 28, 1.1);
+        this.alertLight.position.set(0, 7.2, 3.5);
+        this.scene.add(this.alertLight);
+      }
+
+      setToxicAlert(active) {
+        this.toxicAlertTarget = active ? 1 : 0;
       }
 
       _buildAlleyFloor() {
@@ -2809,6 +3157,27 @@
           }
           d.mesh.position.set(d.originX + wind * 0.04, d.y, d.originZ);
         }
+
+        // 5. Eerie toxic-green / red alert lighting & thick green toxic fog shift during Survival Challenge
+        this.toxicAlertCurrent = THREE.MathUtils.lerp(this.toxicAlertCurrent, this.toxicAlertTarget, Math.min(1, dt * 3.8));
+        const a = this.toxicAlertCurrent;
+        if (a > 0.004 || this.toxicAlertTarget > 0) {
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 6.5);
+          this.scene.fog.color.copy(this.normalFogColor).lerp(this.toxicFogColor, a);
+          this.scene.fog.density = THREE.MathUtils.lerp(0.029, 0.052, a);
+          this.scene.background.copy(this.normalBgColor).lerp(this.toxicBgColor, a);
+
+          this.hemi.color.setHex(0xffc99e).lerp(new THREE.Color(0x88ff66), a * 0.78);
+          this.dirKey.color.setHex(0xffe1b8).lerp(new THREE.Color(0xb8ff88), a * 0.62);
+          this.rimLeft.color.setHex(0x52e5ff).lerp(new THREE.Color(0x52ff2e), a);
+          this.rimRight.color.setHex(0xff6b8a).lerp(new THREE.Color(0xff2233), a);
+
+          // Alert light pulses between toxic acid green & warning siren crimson!
+          this.alertLight.color.setHex(0x54ff2b).lerp(new THREE.Color(0xff243b), pulse);
+          this.alertLight.intensity = a * (2.6 + pulse * 2.2);
+        } else {
+          this.alertLight.intensity = 0;
+        }
       }
     }
 
@@ -3428,6 +3797,7 @@
         this.curryBallTex = TextureFactory.createCurryFishball();
         this.milkTeaTex = TextureFactory.createMilkTeaCup();
         this.sockTex = TextureFactory.createSmellySock();
+        this.toxicCanisterTex = TextureFactory.createToxicCanister();
 
         this.softGlowTex = TextureFactory.createSoftParticle();
         this.bambooMat = new THREE.MeshStandardMaterial({ color: 0xe6c17a, roughness: 0.72 });
@@ -3836,6 +4206,121 @@
             root.add(tail);
             break;
           }
+
+          case 'toxic_canister': {
+            meta = {
+              kind, category: 'hazard', label: '毒氣罐!!', en: 'Toxic Gas Canister',
+              koHeadline: 'K.O. by a Leaking Toxic Canister!',
+              koSub: '過關挑戰中正毒氣罐！成條巷毒煙瀰漫！(-500分)',
+              radius: 0.58,
+              heavyStink: true
+            };
+            const canMat = new THREE.MeshStandardMaterial({
+              map: this.toxicCanisterTex,
+              emissive: 0x1d420c,
+              emissiveIntensity: 0.55,
+              roughness: 0.42,
+              metalness: 0.5
+            });
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0x3b4238, metalness: 0.72, roughness: 0.35 });
+            const oozeMat = new THREE.MeshStandardMaterial({
+              color: 0x9eff3b,
+              emissive: 0x58ff1c,
+              emissiveIntensity: 1.35,
+              roughness: 0.15
+            });
+
+            // Metal toxic barrel canister
+            const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.78, 18), canMat);
+            drum.castShadow = true;
+            root.add(drum);
+
+            // Top & bottom welded steel rims
+            [-0.36, 0.36].forEach(ry => {
+              const rim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.038, 8, 18), rimMat);
+              rim.rotation.x = Math.PI / 2;
+              rim.position.y = ry;
+              root.add(rim);
+            });
+
+            // Glowing leaking toxic nozzle & oozing green bubble cap on top!
+            const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.16, 10), rimMat);
+            nozzle.position.y = 0.45;
+            root.add(nozzle);
+
+            const valve = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.028, 6, 14), oozeMat);
+            valve.rotation.x = Math.PI / 2;
+            valve.position.y = 0.54;
+            root.add(valve);
+
+            // Glowing toxic slime drips bubbling out of the lid
+            [[-0.14, 0.39, 0.24], [0.18, 0.36, -0.2], [0.04, 0.44, 0.02]].forEach(([ox, oy, oz]) => {
+              const blob = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), oozeMat);
+              blob.position.set(ox, oy, oz);
+              root.add(blob);
+            });
+            break;
+          }
+
+          case 'toxic_trashbag': {
+            meta = {
+              kind, category: 'hazard', label: '毒氣垃圾袋!!', en: 'Toxic Trash Bag',
+              koHeadline: 'Splat! Crushed by a Toxic Trash Bag!',
+              koSub: '高空飛落大袋發酵毒垃圾！即時反胃出局！(-500分)',
+              radius: 0.60,
+              heavyStink: true
+            };
+            const bagMat = new THREE.MeshStandardMaterial({
+              color: 0x263022,
+              emissive: 0x102408,
+              emissiveIntensity: 0.45,
+              roughness: 0.26,
+              metalness: 0.12
+            });
+            const tieMat = new THREE.MeshStandardMaterial({ color: 0xd93829, roughness: 0.55 });
+            const slimeMat = new THREE.MeshStandardMaterial({
+              color: 0x8cff2e,
+              emissive: 0x4de612,
+              emissiveIntensity: 1.25,
+              roughness: 0.12
+            });
+
+            // Bulging heavy lumpy garbage sack
+            const sack = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 14), bagMat);
+            sack.scale.set(1.06, 0.96, 0.98);
+            sack.position.y = -0.10;
+            sack.castShadow = true;
+            root.add(sack);
+
+            // Secondary lumpy bulges so silhouette looks authentically stuffed with junk
+            [[-0.22, -0.18, 0.18], [0.24, -0.14, -0.12], [0.08, -0.22, 0.24]].forEach(([bx, by, bz]) => {
+              const lump = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), bagMat);
+              lump.position.set(bx, by, bz);
+              root.add(lump);
+            });
+
+            // Tied red trash-bag drawstring & pleated top "ears"
+            const tie = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.036, 8, 16), tieMat);
+            tie.rotation.x = Math.PI / 2;
+            tie.position.y = 0.30;
+            root.add(tie);
+
+            [-0.12, 0.12].forEach(ex => {
+              const ear = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.28, 7), bagMat);
+              ear.position.set(ex, 0.44, 0);
+              ear.rotation.z = ex > 0 ? -0.45 : 0.45;
+              root.add(ear);
+            });
+
+            // Glowing green toxic sludge oozing from torn seams!
+            [[-0.36, -0.02, 0.2], [0.34, 0.04, 0.16], [0.0, -0.24, 0.42]].forEach(([sx, sy, sz]) => {
+              const slime = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), slimeMat);
+              slime.scale.set(0.9, 1.45, 0.75);
+              slime.position.set(sx, sy, sz);
+              root.add(slime);
+            });
+            break;
+          }
         }
 
         root.scale.setScalar(1.14);
@@ -4062,6 +4547,32 @@
         this.lastGoodSpawnX = 0;
         this.kaiTakTimer = 14 + Math.random() * 6;
 
+        // Level-Up Survival Challenge ("過關挑戰 — Toxic Junk Rain") state
+        this.challenge = {
+          active: false,
+          phase: 'idle', // 'idle' | 'intro' | 'active'
+          introTimer: 0,
+          total: 20,
+          spawned: 0,
+          cleared: 0,
+          burstTimer: 0,
+          lastSafeLane: 2
+        };
+
+        // 1970s HK Background Street Chatter ("街坊經典對白") state
+        this.chatterPhrases = [
+          '「樓下閂水喉！」',
+          '「係咁先！」',
+          '「走鬼呀！」',
+          '「收衫呀，落雨喇！」',
+          '「邊個高空擲物呀？！」',
+          '「食咗飯未呀？」',
+          '「唔好阻住地球轉！」',
+          '「打麻雀三缺一呀！」'
+        ];
+        this.lastChatterIdx = -1;
+        this.chatterTimer = 8 + Math.random() * 7;
+
         // Camera juice
         this.shakeIntensity = 0;
         this.toastTimer = 0;
@@ -4181,6 +4692,7 @@
           selectScreen: document.getElementById('select-screen'),
           hud: document.getElementById('hud'),
           vignette: document.getElementById('vignette-overlay'),
+          chatterLayer: document.getElementById('chatter-layer'),
           popupLayer: document.getElementById('popup-layer'),
           score: document.getElementById('hud-score'),
           level: document.getElementById('hud-level'),
@@ -4188,6 +4700,9 @@
           comboBadge: document.getElementById('hud-combo-badge'),
           combo: document.getElementById('hud-combo'),
           lives: document.getElementById('hud-lives'),
+          challengeBanner: document.getElementById('challenge-banner'),
+          challengeCount: document.getElementById('challenge-count'),
+          challengeFill: document.getElementById('challenge-bar-fill'),
           feverBanner: document.getElementById('fever-banner'),
           feverFill: document.getElementById('fever-bar-fill'),
           shieldPill: document.getElementById('shield-pill'),
@@ -4199,6 +4714,7 @@
           cardMale: document.getElementById('card-male'),
           cardFemale: document.getElementById('card-female'),
           btnStart: document.getElementById('btn-start'),
+          btnChatterMute: document.getElementById('btn-chatter-mute'),
           btnMute: document.getElementById('btn-mute'),
           btnSelectMute: document.getElementById('btn-select-mute'),
           btnPause: document.getElementById('btn-pause'),
@@ -4263,6 +4779,14 @@
         this.ui.btnMute.addEventListener('click', handleMute);
         this.ui.btnSelectMute.addEventListener('click', handleMute);
 
+        const handleChatterMute = () => {
+          this.audio.unlock();
+          const cm = this.audio.toggleChatterMute();
+          this.ui.btnChatterMute.textContent = cm ? '🗨️' : '💬';
+          this.ui.btnChatterMute.classList.toggle('muted-off', cm);
+        };
+        this.ui.btnChatterMute.addEventListener('click', handleChatterMute);
+
         this._updateBestDisplays();
       }
 
@@ -4281,6 +4805,10 @@
             const m = this.audio.toggleMute();
             this.ui.btnMute.textContent = m ? '🔇' : '🔊';
             this.ui.btnSelectMute.textContent = m ? '🔇' : '🔊';
+          } else if (code === 'KeyV') {
+            const cm = this.audio.toggleChatterMute();
+            this.ui.btnChatterMute.textContent = cm ? '🗨️' : '💬';
+            this.ui.btnChatterMute.classList.toggle('muted-off', cm);
           } else if (code === 'Enter' || code === 'Space') {
             if (this.mode === 'select') {
               e.preventDefault();
@@ -4377,6 +4905,19 @@
         this.targetDragX = null;
         this.spawnTimer = 0.65;
         this.kaiTakTimer = 10 + Math.random() * 4;
+        this.chatterTimer = 6.5 + Math.random() * 4.0;
+        this.challenge = {
+          active: false,
+          phase: 'idle',
+          introTimer: 0,
+          total: 20,
+          spawned: 0,
+          cleared: 0,
+          burstTimer: 0,
+          lastSafeLane: 2
+        };
+        this.env.setToxicAlert(false);
+        this.ui.chatterLayer.innerHTML = '';
         this.shakeIntensity = 0;
         this.pendingDeathInfo = null;
 
@@ -4405,6 +4946,11 @@
         this.mode = 'select';
         this.feverTimer = 0;
         this.hasShield = false;
+        this.challenge.active = false;
+        this.challenge.phase = 'idle';
+        this.env.setToxicAlert(false);
+        this.ui.chatterLayer.innerHTML = '';
+        this.ui.challengeBanner.classList.remove('active');
         this.ui.hud.classList.remove('visible');
         this.ui.goModal.classList.remove('visible');
         this.ui.pauseModal.classList.remove('visible');
@@ -4435,10 +4981,19 @@
         this.ui.score.textContent = String(this.score);
         this.ui.level.textContent = String(this.level);
 
-        const progressInLevel = this.snacksCaught % 10;
+        const progressInLevel = this.challenge.active ? 10 : (this.snacksCaught % 10);
         const pips = this.ui.levelPips.children;
         for (let i = 0; i < pips.length; i++) {
           pips[i].classList.toggle('filled', i < progressInLevel);
+        }
+
+        const chActive = this.challenge.active;
+        this.ui.challengeBanner.classList.toggle('active', chActive);
+        this.ui.vignette.classList.toggle('toxic-alert', chActive);
+        if (chActive) {
+          const rem = Math.max(0, this.challenge.total - this.challenge.cleared);
+          this.ui.challengeCount.textContent = `挑戰剩餘: ${rem} / ${this.challenge.total}`;
+          this.ui.challengeFill.style.width = `${(rem / this.challenge.total) * 100}%`;
         }
 
         this.ui.combo.textContent = `x${this.comboMult}`;
@@ -4463,11 +5018,179 @@
         }
       }
 
-      _showCenterToast(mainText, subText, duration = 1.6) {
+      _showCenterToast(mainText, subText, duration = 1.6, isToxic = false) {
         this.ui.toastMain.textContent = mainText;
+        this.ui.toastMain.classList.toggle('toxic', isToxic);
         this.ui.toastSub.textContent = subText;
         this.ui.centerToast.classList.add('show');
         this.toastTimer = duration;
+      }
+
+      /* -----------------------------------------------------------------------
+         FEATURE 1: LEVEL-UP SURVIVAL CHALLENGE ("過關挑戰 — Toxic Junk Rain")
+      ----------------------------------------------------------------------- */
+      _startSurvivalChallenge() {
+        // Clear any leftover regular snacks/hazards cleanly so the arena is 100% dedicated to the 20-item challenge
+        for (const it of this.items) {
+          this.particles.emitCatchBurst(it.x, it.y, false);
+          this.scene.remove(it.mesh, it.shadowRing);
+        }
+        this.items = [];
+
+        // Disable shield during Survival Challenge: touching ANY item = instant Game Over
+        this.hasShield = false;
+        this.feverTimer = 0;
+        this.activeRig.setFeverVisual(false, false);
+
+        this.challenge = {
+          active: true,
+          phase: 'intro',
+          introTimer: 1.65,
+          total: 20,
+          spawned: 0,
+          cleared: 0,
+          burstTimer: 0.1,
+          lastSafeLane: 2
+        };
+
+        this.env.setToxicAlert(true);
+        this.audio.playWarningSiren();
+        this.shakeIntensity = Math.max(this.shakeIntensity, 0.36);
+        this._showCenterToast('⚠️ 過關挑戰！避開毒氣雜物！', 'STAGE CHALLENGE · DODGE ALL 20 TOXIC ITEMS!', 1.85, true);
+        this._refreshHUD();
+      }
+
+      _spawnChallengeBurst() {
+        const remaining = this.challenge.total - this.challenge.spawned;
+        if (remaining <= 0) return;
+
+        // Intense bursts of 2 to 3 items simultaneously, totaling strictly 20!
+        let burstCount;
+        if (remaining <= 3) {
+          burstCount = remaining;
+        } else if (remaining === 4) {
+          burstCount = 2; // cleanly finishes 2 + 2 instead of leaving 1 lone straggler
+        } else {
+          burstCount = Math.random() < 0.58 ? 3 : 2;
+        }
+
+        // 5 discrete lanes across the alley corridor; ALWAYS guarantee 1 reachable safe lane!
+        const laneXs = [-4.9, -2.45, 0.0, 2.45, 4.9];
+        const prevSafe = this.challenge.lastSafeLane;
+        const minSafe = Math.max(0, prevSafe - 2);
+        const maxSafe = Math.min(4, prevSafe + 2);
+        const safeLane = minSafe + Math.floor(Math.random() * (maxSafe - minSafe + 1));
+        this.challenge.lastSafeLane = safeLane;
+
+        // Shuffle the other 4 lanes and pick burstCount lanes for toxic junk
+        const hazardLanes = [0, 1, 2, 3, 4].filter(l => l !== safeLane);
+        for (let i = hazardLanes.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [hazardLanes[i], hazardLanes[j]] = [hazardLanes[j], hazardLanes[i]];
+        }
+        const chosenLanes = hazardLanes.slice(0, burstCount);
+
+        const toxicPool = [
+          'toxic_canister', 'toxic_trashbag', 'toxic_canister', 'toxic_trashbag',
+          'poop', 'dead_chicken', 'smelly_sock', 'dead_rat'
+        ];
+
+        const speedBase = 5.15 + (this.level - 1) * 0.52;
+
+        chosenLanes.forEach((laneIdx, idx) => {
+          const kind = toxicPool[Math.floor(Math.random() * toxicPool.length)];
+          const built = this.itemFactory.create(kind);
+          const jitter = (Math.random() - 0.5) * 0.42;
+          const spawnX = THREE.MathUtils.clamp(laneXs[laneIdx] + jitter, -this.playHalfWidth + 0.25, this.playHalfWidth - 0.25);
+          const spawnY = 10.4 + idx * 0.48;
+
+          built.mesh.position.set(spawnX, spawnY, 0.25);
+          built.shadowRing.position.set(spawnX, 0.03, 0.25);
+          this.scene.add(built.mesh, built.shadowRing);
+
+          this.items.push({
+            mesh: built.mesh,
+            shadowRing: built.shadowRing,
+            meta: built.meta,
+            x: spawnX,
+            y: spawnY,
+            vy: speedBase + Math.random() * 0.75,
+            vx: 0,
+            spinX: (Math.random() - 0.5) * 2.1,
+            spinY: (Math.random() > 0.5 ? 1 : -1) * (1.8 + Math.random() * 1.6),
+            spinZ: (Math.random() - 0.5) * 1.8,
+            particleTimer: 0,
+            deflected: false,
+            isChallengeItem: true
+          });
+          this.challenge.spawned++;
+        });
+      }
+
+      _completeSurvivalChallenge() {
+        this.challenge.active = false;
+        this.challenge.phase = 'idle';
+        this.env.setToxicAlert(false);
+
+        this.level++;
+        this.score += 1000;
+        this.spawnTimer = 1.15;
+
+        this.audio.playChallengeClear();
+        this.shakeIntensity = Math.max(this.shakeIntensity, 0.28);
+        this.particles.emitCatchBurst(this.playerX, 3.0, true);
+        this.particles.emitCatchBurst(this.playerX - 1.6, 4.4, true);
+        this.particles.emitCatchBurst(this.playerX + 1.6, 4.4, true);
+
+        this._spawnFloatingText(this.playerX, 3.2, '+1000 過關獎金!', 'fever');
+        this._showCenterToast('過關成功！LEVEL UP!', `+1000 BONUS · LV ${this.level} 速度加快!`, 2.2, false);
+        this._refreshHUD();
+      }
+
+      /* -----------------------------------------------------------------------
+         FEATURE 2: RANDOM 1970s HK BACKGROUND STREET CHATTER (街坊經典對白)
+      ----------------------------------------------------------------------- */
+      _triggerStreetChatter() {
+        if (!this.env.windowAnchors || this.env.windowAnchors.length === 0) return;
+
+        // Pick a nostalgic Cantonese phrase without repeating back-to-back
+        let idx = Math.floor(Math.random() * this.chatterPhrases.length);
+        if (idx === this.lastChatterIdx) {
+          idx = (idx + 1) % this.chatterPhrases.length;
+        }
+        this.lastChatterIdx = idx;
+        const phrase = this.chatterPhrases[idx];
+
+        // Pick a random 3D tenement window/balcony on the left or right wall
+        const anchor = this.env.windowAnchors[Math.floor(Math.random() * this.env.windowAnchors.length)];
+        const projected = anchor.pos.clone().project(this.camera);
+        const rawY = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+        // Clamp neatly onto the left or right apartment side so falling snacks in center are NEVER blocked!
+        const safeTop = Math.max(96, Math.min(window.innerHeight * 0.56, rawY));
+
+        const bubble = document.createElement('div');
+        bubble.className = `hk-comic-bubble ${anchor.side === 'left' ? 'from-left' : 'from-right'}`;
+        bubble.style.top = `${safeTop}px`;
+        if (anchor.side === 'left') {
+          bubble.style.left = `${Math.max(18, Math.min(window.innerWidth * 0.08, 64))}px`;
+        } else {
+          bubble.style.right = `${Math.max(18, Math.min(window.innerWidth * 0.08, 64))}px`;
+        }
+
+        const tag = document.createElement('span');
+        tag.className = 'bubble-tag';
+        tag.textContent = anchor.speaker;
+
+        const txt = document.createElement('span');
+        txt.className = 'bubble-text';
+        txt.textContent = phrase;
+
+        bubble.appendChild(tag);
+        bubble.appendChild(txt);
+        this.ui.chatterLayer.appendChild(bubble);
+
+        this.audio.speakCantoneseChatter(phrase);
+        setTimeout(() => bubble.remove(), 3700);
       }
 
       _spawnFloatingText(worldX, worldY, text, cssClass = 'good') {
@@ -4582,13 +5305,10 @@
           }
           this._spawnFloatingText(catchPos.x, catchPos.y + 0.65, `${m.label} +${pts}`, 'good');
 
-          // Every 10 snacks caught triggers LEVEL UP!
-          if (this.snacksCaught > 0 && this.snacksCaught % 10 === 0) {
-            this.level++;
-            this.audio.playLevelUp();
-            this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
-            this.particles.emitCatchBurst(this.playerX, 3.2, true);
-            this._showCenterToast(`LEVEL ${this.level}!`, 'LEVEL UP! 速度加快 · 更多高空雜物!', 1.85);
+          // Every 10 snacks caught triggers the Level-Up Survival Challenge ("過關挑戰 — Toxic Junk Rain")!
+          if (this.snacksCaught > 0 && this.snacksCaught % 10 === 0 && !this.challenge.active) {
+            this._startSurvivalChallenge();
+            return true;
           }
 
           this._refreshHUD();
@@ -4611,8 +5331,8 @@
         }
 
         if (m.category === 'hazard') {
-          // Golden aura shield blocks 1 hazard!
-          if (this.feverTimer > 0 && this.hasShield) {
+          // Golden aura shield blocks 1 hazard during normal play (NOT during Survival Challenge!)
+          if (!this.challenge.active && this.feverTimer > 0 && this.hasShield) {
             this.hasShield = false;
             this.activeRig.setFeverVisual(true, false);
             this.audio.playShieldBlock();
@@ -4628,6 +5348,7 @@
           }
 
           // Instant Penalty (-500 pts), comedic "EWW!" splat/stink effect & Instant Game Over!
+          const wasChallenge = this.challenge.active;
           this.score = Math.max(0, this.score - 500);
           this.streak = 0;
           this.comboMult = 1;
@@ -4640,7 +5361,7 @@
 
           this._beginDeathSequence({
             isHazard: true,
-            badge: 'HAZARD K.O.! 毒氣出局!',
+            badge: wasChallenge ? '過關挑戰失敗 · CHALLENGE K.O.!' : 'HAZARD K.O.! 毒氣出局!',
             headline: m.koHeadline,
             sub: m.koSub
           });
@@ -4675,6 +5396,9 @@
         this.deathDelayTimer = 1.25;
         this.feverTimer = 0;
         this.hasShield = false;
+        this.challenge.active = false;
+        this.challenge.phase = 'idle';
+        this.env.setToxicAlert(false);
         this.activeRig.triggerDeath();
         this.ui.kaiTakAlert.classList.remove('active');
         this._refreshHUD();
@@ -4779,12 +5503,35 @@
           this.ui.kaiTakAlert.classList.remove('active');
         }
 
-        // 4. Spawn new falling snacks & hazards
-        this.spawnTimer -= dt;
-        if (this.spawnTimer <= 0) {
-          this._spawnFallingItem();
-          const interval = Math.max(0.46, 1.38 - (this.level - 1) * 0.115);
-          this.spawnTimer = interval * (0.82 + Math.random() * 0.36);
+        // 3b. Random 1970s Hong Kong Background Street Chatter (every 8–15s during gameplay)
+        this.chatterTimer -= dt;
+        if (this.chatterTimer <= 0) {
+          this._triggerStreetChatter();
+          this.chatterTimer = 8 + Math.random() * 7;
+        }
+
+        // 4. Spawn either Survival Challenge toxic junk bursts OR normal falling snacks & hazards
+        if (this.challenge.active) {
+          if (this.challenge.phase === 'intro') {
+            this.challenge.introTimer -= dt;
+            if (this.challenge.introTimer <= 0) {
+              this.challenge.phase = 'active';
+              this.challenge.burstTimer = 0;
+            }
+          } else if (this.challenge.phase === 'active' && this.challenge.spawned < this.challenge.total) {
+            this.challenge.burstTimer -= dt;
+            if (this.challenge.burstTimer <= 0) {
+              this._spawnChallengeBurst();
+              this.challenge.burstTimer = Math.max(0.64, 1.04 - (this.level - 1) * 0.055);
+            }
+          }
+        } else {
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            this._spawnFallingItem();
+            const interval = Math.max(0.46, 1.38 - (this.level - 1) * 0.115);
+            this.spawnTimer = interval * (0.82 + Math.random() * 0.36);
+          }
         }
 
         // 5. Update falling items & generous crisp arcade catch detection
@@ -4838,7 +5585,12 @@
               it.particleTimer = 0.11;
             } else if (it.meta.category === 'hazard') {
               this.particles.emitStink(it.x, it.y);
-              it.particleTimer = 0.085;
+              if (it.meta.heavyStink) {
+                this.particles.emitStink(it.x + (Math.random() - 0.5) * 0.38, it.y + 0.18);
+                it.particleTimer = 0.055;
+              } else {
+                it.particleTimer = 0.085;
+              }
             } else if (it.meta.category === 'powerup') {
               this.particles.spawn({
                 x: it.x + (Math.random() - 0.5) * 0.5,
@@ -4881,9 +5633,23 @@
             } else if (it.meta.category === 'hazard') {
               // Gross splat puff on ground when safely dodged!
               this.particles.emitStink(it.x, 0.35);
+              if (it.meta.heavyStink) {
+                this.particles.emitStink(it.x + 0.22, 0.45);
+              }
             }
+            const wasChallengeItem = Boolean(it.isChallengeItem);
             this.scene.remove(it.mesh, it.shadowRing);
             this.items.splice(i, 1);
+
+            if (wasChallengeItem && this.challenge.active) {
+              this.challenge.cleared++;
+              this._refreshHUD();
+              if (this.challenge.cleared >= this.challenge.total) {
+                this._completeSurvivalChallenge();
+                break;
+              }
+            }
+
             if (this.mode !== 'playing') break;
           }
         }
