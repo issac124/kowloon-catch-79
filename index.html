@@ -1,0 +1,4966 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>九龍接食王 — KOWLOON CATCH '79 | 1970s HK 2.5D Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --neon-red: #ff3158;
+      --neon-gold: #ffd046;
+      --neon-cyan: #2cf6ff;
+      --neon-green: #45ff82;
+      --neon-pink: #ff5ce1;
+      --lcd-bg: #9aa582;
+      --lcd-bg-dark: #84906c;
+      --lcd-ink: #1e2418;
+      --lcd-ghost: rgba(30, 36, 24, 0.12);
+      --bezel-gold: #d4a64a;
+      --bezel-dark: #2a1816;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0a14;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #fff6e6;
+      touch-action: none;
+    }
+
+    #game-canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle CRT / handheld vignette overlay */
+    #vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 5, 16, 0.52) 100%);
+      transition: box-shadow 0.35s ease;
+    }
+
+    #vignette-overlay.fever-active {
+      box-shadow: inset 0 0 90px rgba(255, 204, 51, 0.55), inset 0 0 28px rgba(255, 165, 0, 0.65);
+    }
+
+    #vignette-overlay.splat-flash {
+      box-shadow: inset 0 0 120px rgba(96, 255, 48, 0.85), inset 0 0 40px rgba(40, 180, 20, 0.9);
+    }
+
+    #vignette-overlay.hurt-flash {
+      box-shadow: inset 0 0 100px rgba(255, 42, 72, 0.72);
+    }
+
+    /* Floating world-space popups layer */
+    #popup-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .float-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.85), 0 0 14px currentColor;
+      pointer-events: none;
+      animation: floatUpPop 0.95s cubic-bezier(0.18, 0.85, 0.32, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    .float-popup.good {
+      color: #ffe45e;
+      font-size: clamp(17px, 2.3vw, 25px);
+    }
+
+    .float-popup.combo {
+      color: #ff6cf0;
+      font-size: clamp(19px, 2.6vw, 28px);
+    }
+
+    .float-popup.fever {
+      color: #ffdd47;
+      font-size: clamp(20px, 2.8vw, 32px);
+      text-shadow: 0 3px 0 #5c2a00, 0 0 20px #ffaa00;
+    }
+
+    .float-popup.hazard {
+      color: #7cff3a;
+      font-size: clamp(24px, 3.4vw, 38px);
+      text-shadow: 0 4px 0 #173308, 0 0 22px #58ff1c;
+    }
+
+    .float-popup.miss {
+      color: #ff4f6a;
+      font-size: clamp(16px, 2.2vw, 23px);
+    }
+
+    @keyframes floatUpPop {
+      0% { opacity: 0; transform: translate(-50%, -30%) scale(0.55); }
+      18% { opacity: 1; transform: translate(-50%, -65%) scale(1.18); }
+      35% { opacity: 1; transform: translate(-50%, -82%) scale(1.0); }
+      100% { opacity: 0; transform: translate(-50%, -155%) scale(0.92); }
+    }
+
+    /* ==========================================================
+       RETRO GAME & WATCH LCD HUD (IN-GAME)
+    ========================================================== */
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      padding: max(8px, env(safe-area-inset-top)) 12px 0;
+      pointer-events: none;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    #hud.visible {
+      display: flex;
+    }
+
+    .gw-handheld-bar {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 10px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #5b1d1b 0%, #371012 100%);
+      border: 2px solid var(--bezel-gold);
+      box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 235, 170, 0.45),
+        0 0 14px rgba(255, 190, 60, 0.2);
+      pointer-events: auto;
+      max-width: min(720px, 96vw);
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .gw-brand-tag {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.05;
+      min-width: 72px;
+    }
+
+    .gw-brand-tag .gw-top {
+      font-family: 'Bungee', sans-serif;
+      font-size: 10px;
+      color: var(--bezel-gold);
+      letter-spacing: 0.08em;
+    }
+
+    .gw-brand-tag .gw-sub {
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffe8b8;
+      letter-spacing: 0.06em;
+    }
+
+    /* Authentic olive LCD inset display */
+    .lcd-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #a6b28d 0%, #929e79 100%);
+      border: 3px solid #2b261d;
+      border-radius: 7px;
+      padding: 5px 12px;
+      box-shadow:
+        inset 0 3px 6px rgba(22, 28, 16, 0.45),
+        inset 0 -1px 0 rgba(255, 255, 235, 0.35);
+      color: var(--lcd-ink);
+      font-family: 'Share Tech Mono', monospace;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .lcd-screen::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.03) 0px,
+        rgba(0, 0, 0, 0.03) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    .lcd-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      position: relative;
+      z-index: 1;
+    }
+
+    .lcd-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      opacity: 0.72;
+      text-transform: uppercase;
+    }
+
+    .lcd-digits-wrap {
+      position: relative;
+      display: inline-block;
+      font-size: clamp(17px, 2.3vw, 22px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .lcd-ghost {
+      color: var(--lcd-ghost);
+      pointer-events: none;
+      display: block;
+    }
+
+    .lcd-val {
+      position: absolute;
+      inset: 0;
+      text-align: right;
+      color: var(--lcd-ink);
+      text-shadow: 1px 1px 0 rgba(30, 36, 24, 0.18);
+    }
+
+    .lcd-level-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 74px;
+      z-index: 1;
+    }
+
+    .lcd-level-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: clamp(14px, 2vw, 18px);
+      font-weight: 700;
+    }
+
+    .lcd-pips {
+      display: flex;
+      gap: 2px;
+      margin-top: 2px;
+    }
+
+    .lcd-pip {
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--lcd-ghost);
+      border: 1px solid rgba(30, 36, 24, 0.2);
+    }
+
+    .lcd-pip.filled {
+      background: var(--lcd-ink);
+      border-color: var(--lcd-ink);
+    }
+
+    .lcd-combo-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1.5px solid rgba(30, 36, 24, 0.35);
+      background: rgba(30, 36, 24, 0.08);
+      z-index: 1;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .lcd-combo-badge.hot {
+      background: #1e2418;
+      color: #d6ea9f;
+      border-color: #1e2418;
+      transform: scale(1.08);
+    }
+
+    .lcd-combo-val {
+      font-size: clamp(15px, 2vw, 20px);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .lcd-lives {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      z-index: 1;
+    }
+
+    .lcd-hearts {
+      display: flex;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    /* Retro LCD steamer/heart icon */
+    .lcd-life-icon {
+      width: 20px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .lcd-life-icon svg {
+      width: 100%;
+      height: 100%;
+      fill: var(--lcd-ink);
+    }
+
+    .lcd-life-icon.lost svg {
+      fill: var(--lcd-ghost);
+    }
+
+    .lcd-life-icon.blink {
+      animation: lcdBlink 0.45s steps(2) 2;
+    }
+
+    @keyframes lcdBlink {
+      0%, 100% { opacity: 1; transform: scale(1.15); }
+      50% { opacity: 0.2; transform: scale(0.85); }
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(255, 214, 112, 0.55);
+      background: rgba(24, 12, 18, 0.72);
+      color: #ffe8ad;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 208, 70, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Sub-banners below HUD */
+    .hud-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      min-height: 28px;
+    }
+
+    #fever-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(84, 42, 0, 0.92), rgba(155, 90, 0, 0.92));
+      border: 1.5px solid #ffdf5d;
+      box-shadow: 0 0 18px rgba(255, 204, 48, 0.65);
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff6c8;
+      letter-spacing: 0.04em;
+    }
+
+    #fever-banner.active {
+      display: inline-flex;
+    }
+
+    .fever-bar-track {
+      width: 82px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    #fever-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #ffe76e, #ff9900);
+      transition: width 0.06s linear;
+    }
+
+    .shield-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 232, 110, 0.22);
+      border: 1px solid #ffe478;
+      font-size: 11px;
+      color: #fff4b8;
+    }
+
+    #kaitak-alert {
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(150, 20, 35, 0.88);
+      border: 1.5px solid #ff6b7d;
+      box-shadow: 0 0 18px rgba(255, 50, 80, 0.65);
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff0f2;
+      letter-spacing: 0.05em;
+      animation: alertPulse 0.45s ease-in-out infinite alternate;
+    }
+
+    #kaitak-alert.active {
+      display: inline-flex;
+    }
+
+    @keyframes alertPulse {
+      from { transform: scale(1); filter: brightness(1); }
+      to { transform: scale(1.04); filter: brightness(1.22); }
+    }
+
+    /* Center dramatic event toast (LEVEL UP! / TEA TIME!) */
+    #center-toast {
+      position: fixed;
+      top: 26%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      z-index: 16;
+      pointer-events: none;
+      opacity: 0;
+      text-align: center;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.9, 0.25, 1.2);
+    }
+
+    #center-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .toast-main {
+      font-family: 'Bungee', 'Noto Sans TC', sans-serif;
+      font-size: clamp(28px, 5vw, 52px);
+      line-height: 1.05;
+      color: #ffe354;
+      text-shadow:
+        0 4px 0 #7b1422,
+        0 0 24px rgba(255, 204, 51, 0.9),
+        0 0 44px rgba(255, 62, 108, 0.75);
+      letter-spacing: 0.05em;
+    }
+
+    .toast-sub {
+      margin-top: 4px;
+      font-size: clamp(13px, 2vw, 18px);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+      letter-spacing: 0.08em;
+    }
+
+    /* ==========================================================
+       RETRO HONG KONG NEON CHARACTER SELECT SCREEN
+    ========================================================== */
+    #select-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(10, 7, 18, 0.74) 0%,
+        rgba(10, 7, 18, 0.14) 26%,
+        rgba(10, 7, 18, 0.12) 60%,
+        rgba(10, 7, 18, 0.86) 100%
+      );
+      transition: opacity 0.35s ease;
+    }
+
+    #select-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .title-block {
+      text-align: center;
+      pointer-events: auto;
+      margin-top: 2px;
+    }
+
+    .retro-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: rgba(255, 49, 88, 0.16);
+      border: 1px solid rgba(255, 118, 145, 0.65);
+      color: #ffd3de;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      box-shadow: 0 0 14px rgba(255, 49, 88, 0.3);
+    }
+
+    .neon-title-zh {
+      font-size: clamp(30px, 5.2vw, 54px);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      line-height: 1.05;
+      color: #fff3d6;
+      text-shadow:
+        0 0 8px #ff3158,
+        0 0 22px #ff3158,
+        0 0 42px rgba(255, 49, 88, 0.75),
+        0 4px 0 #590c1c;
+    }
+
+    .neon-title-en {
+      font-family: 'Bungee', sans-serif;
+      font-size: clamp(13px, 2vw, 19px);
+      letter-spacing: 0.18em;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 10px rgba(44, 246, 255, 0.85), 0 2px 0 #072f3b;
+      margin-top: 2px;
+    }
+
+    .select-bottom-panel {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .char-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+
+    .char-card {
+      position: relative;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(18, 12, 26, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      color: #fff4e6;
+      overflow: hidden;
+    }
+
+    .char-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 215, 110, 0.65);
+    }
+
+    .char-card.selected[data-char="male"] {
+      border-color: var(--neon-cyan);
+      background: rgba(14, 26, 38, 0.88);
+      box-shadow: 0 0 24px rgba(44, 246, 255, 0.42), inset 0 0 18px rgba(44, 246, 255, 0.14);
+      transform: translateY(-3px);
+    }
+
+    .char-card.selected[data-char="female"] {
+      border-color: var(--neon-pink);
+      background: rgba(36, 14, 34, 0.88);
+      box-shadow: 0 0 24px rgba(255, 92, 225, 0.44), inset 0 0 18px rgba(255, 92, 225, 0.14);
+      transform: translateY(-3px);
+    }
+
+    .char-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .char-name {
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 900;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .char-name span.en {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.8;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .char-badge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .char-card[data-char="male"] .char-badge {
+      background: rgba(44, 246, 255, 0.18);
+      color: var(--neon-cyan);
+      border: 1px solid rgba(44, 246, 255, 0.5);
+    }
+
+    .char-card[data-char="female"] .char-badge {
+      background: rgba(255, 92, 225, 0.18);
+      color: #ff99ee;
+      border: 1px solid rgba(255, 92, 225, 0.5);
+    }
+
+    .char-desc {
+      font-size: clamp(11px, 1.45vw, 13px);
+      line-height: 1.4;
+      color: rgba(255, 241, 222, 0.84);
+    }
+
+    .char-quote {
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--neon-gold);
+    }
+
+    .legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      background: rgba(14, 10, 22, 0.72);
+      border: 1px solid rgba(255, 214, 120, 0.25);
+      font-size: 11px;
+      color: rgba(255, 243, 224, 0.9);
+      width: 100%;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-item.good b { color: #ffe15c; }
+    .legend-item.power b { color: #54f5ff; }
+    .legend-item.bad b { color: #7dff47; }
+
+    .start-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .btn-neon-start {
+      position: relative;
+      padding: 12px 34px;
+      border-radius: 12px;
+      border: 2px solid #ffe46e;
+      background: linear-gradient(180deg, #ff3e63 0%, #bd1034 100%);
+      color: #fff9e6;
+      font-family: 'Bungee', 'Noto Sans TC', sans-serif;
+      font-size: clamp(16px, 2.4vw, 21px);
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow:
+        0 6px 0 #5c0618,
+        0 0 26px rgba(255, 49, 88, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-neon-start:hover {
+      filter: brightness(1.12);
+      transform: translateY(-2px);
+      box-shadow:
+        0 8px 0 #5c0618,
+        0 0 34px rgba(255, 208, 70, 0.75);
+    }
+
+    .btn-neon-start:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #5c0618, 0 0 18px rgba(255, 49, 88, 0.7);
+    }
+
+    .controls-hint {
+      font-size: 11px;
+      color: rgba(255, 236, 210, 0.72);
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+
+    .highscore-chip {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 208, 70, 0.14);
+      border: 1px solid rgba(255, 208, 70, 0.45);
+      color: #ffe27a;
+    }
+
+    /* ==========================================================
+       PAUSE & GAME OVER MODALS
+    ========================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 5, 16, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .arcade-modal {
+      width: 100%;
+      max-width: 460px;
+      border-radius: 18px;
+      padding: 22px 22px 20px;
+      background: linear-gradient(180deg, rgba(32, 16, 28, 0.96) 0%, rgba(16, 10, 22, 0.98) 100%);
+      border: 2px solid var(--neon-gold);
+      box-shadow:
+        0 18px 50px rgba(0, 0, 0, 0.78),
+        0 0 32px rgba(255, 49, 88, 0.35);
+      text-align: center;
+      animation: modalPop 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.86) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .ko-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(120, 255, 58, 0.16);
+      border: 1px solid #7cff3a;
+      color: #a8ff75;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .ko-tag.missed-out {
+      background: rgba(255, 49, 88, 0.18);
+      border-color: #ff5b7c;
+      color: #ff9eb1;
+    }
+
+    .modal-title {
+      font-family: 'Bungee', 'Noto Sans TC', sans-serif;
+      font-size: clamp(24px, 4.5vw, 34px);
+      color: #ff4568;
+      text-shadow: 0 3px 0 #4d0816, 0 0 18px rgba(255, 49, 88, 0.75);
+      line-height: 1.1;
+    }
+
+    .death-headline {
+      margin-top: 10px;
+      font-size: clamp(16px, 2.5vw, 20px);
+      font-weight: 900;
+      color: #ffe36e;
+      line-height: 1.3;
+    }
+
+    .death-sub {
+      margin-top: 4px;
+      font-size: 13px;
+      color: rgba(255, 236, 218, 0.82);
+    }
+
+    .stats-grid {
+      margin: 16px 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+
+    .stat-box {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 214, 120, 0.22);
+    }
+
+    .stat-box .k {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255, 230, 195, 0.68);
+    }
+
+    .stat-box .v {
+      margin-top: 2px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff6d9;
+    }
+
+    .stat-box.highlight .v {
+      color: var(--neon-gold);
+      text-shadow: 0 0 12px rgba(255, 208, 70, 0.55);
+    }
+
+    .new-record-pill {
+      display: none;
+      margin-bottom: 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff9900, #ffe047);
+      color: #2b1200;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+    }
+
+    .new-record-pill.show {
+      display: inline-block;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      padding: 11px 18px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(44, 246, 255, 0.6);
+      background: rgba(18, 40, 52, 0.72);
+      color: #c8fbff;
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(44, 246, 255, 0.2);
+      transform: translateY(-1px);
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      .gw-brand-tag {
+        display: none;
+      }
+      .lcd-screen {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .lcd-level-wrap {
+        min-width: 56px;
+      }
+      .lcd-pip {
+        width: 4px;
+        height: 4px;
+      }
+      .char-cards {
+        gap: 8px;
+      }
+      .char-card {
+        padding: 9px 10px;
+      }
+      .char-desc {
+        font-size: 10.5px;
+      }
+      .legend-strip {
+        font-size: 10px;
+        padding: 5px 8px;
+        gap: 5px 10px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="game-canvas-wrap"></div>
+  <div id="vignette-overlay"></div>
+  <div id="popup-layer"></div>
+
+  <!-- ========================================================
+       IN-GAME RETRO GAME & WATCH LCD HUD
+  ========================================================= -->
+  <header id="hud">
+    <div class="gw-handheld-bar">
+      <div class="gw-brand-tag">
+        <span class="gw-top">GAME &amp; CATCH</span>
+        <span class="gw-sub">九龍城寨 '79</span>
+      </div>
+
+      <div class="lcd-screen">
+        <div class="lcd-cell">
+          <span class="lcd-label">SCORE</span>
+          <div class="lcd-digits-wrap">
+            <span class="lcd-ghost">888888</span>
+            <span class="lcd-val" id="hud-score">0</span>
+          </div>
+        </div>
+
+        <div class="lcd-level-wrap">
+          <div class="lcd-level-row">
+            <span class="lcd-label">LV</span>
+            <span id="hud-level">1</span>
+          </div>
+          <div class="lcd-pips" id="hud-level-pips"></div>
+        </div>
+
+        <div class="lcd-combo-badge" id="hud-combo-badge">
+          <span class="lcd-label">COMBO</span>
+          <span class="lcd-combo-val" id="hud-combo">x1</span>
+        </div>
+
+        <div class="lcd-lives">
+          <span class="lcd-label">LIVES</span>
+          <div class="lcd-hearts" id="hud-lives"></div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="hud-btn" id="btn-mute" title="Mute / Unmute (M)" aria-label="Toggle Audio">🔊</button>
+        <button class="hud-btn" id="btn-pause" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+      </div>
+    </div>
+
+    <div class="hud-status-row">
+      <div id="fever-banner">
+        <span>☕ TEA TIME FEVER</span>
+        <div class="fever-bar-track"><div id="fever-bar-fill"></div></div>
+        <span class="shield-pill" id="shield-pill">🛡️ SHIELD ON</span>
+      </div>
+      <div id="kaitak-alert">✈ KAI TAK FLYOVER — WIND GUST! 啟德低飛大風！</div>
+    </div>
+  </header>
+
+  <div id="center-toast">
+    <div class="toast-main" id="toast-main">LEVEL UP!</div>
+    <div class="toast-sub" id="toast-sub">速度提升！小心高空擲物！</div>
+  </div>
+
+  <!-- ========================================================
+       RETRO HONG KONG NEON CHARACTER SELECT SCREEN
+  ========================================================= -->
+  <section id="select-screen">
+    <div class="title-block">
+      <div class="retro-pill">🏮 1970s Kowloon Walled City · 2.5D Retro Arcade</div>
+      <h1 class="neon-title-zh">九龍接食王</h1>
+      <div class="neon-title-en">KOWLOON CATCH '79</div>
+    </div>
+
+    <div class="select-bottom-panel">
+      <div class="char-cards">
+        <button class="char-card selected" data-char="male" id="card-male" type="button">
+          <div class="char-card-top">
+            <div class="char-name">阿文 <span class="en">AH MAN</span></div>
+            <span class="char-badge">Tang Suit · 竹籠</span>
+          </div>
+          <p class="char-desc">70s comedy icon with thick vintage glasses, Tang suit &amp; bamboo steamer tray.</p>
+          <div class="char-quote">「唔好嘥嘢！叉燒包跌落嚟我接晒！」</div>
+        </button>
+
+        <button class="char-card" data-char="female" id="card-female" type="button">
+          <div class="char-card-top">
+            <div class="char-name">掃把頭阿儀 <span class="en">SISTER REGINA</span></div>
+            <span class="char-badge">Qipao · 掃把頭</span>
+          </div>
+          <p class="char-desc">Iconic swept-back broom-head hairdo, vintage floral Qipao &amp; street-vendor tray.</p>
+          <div class="char-quote">「個頭吹極都唔亂！小販托盤極速接貨！」</div>
+        </button>
+      </div>
+
+      <div class="legend-strip">
+        <span class="legend-item good"><b>CATCH:</b> 叉燒包 · 砵仔糕 · 咖喱魚蛋 · 雞蛋仔</span>
+        <span class="legend-item power"><b>BONUS:</b> ☕ 絲襪奶茶 (5s Fever + 1-Hit Shield)</span>
+        <span class="legend-item bad"><b>DODGE (-500 &amp; KO!):</b> 💩 屎 · 🐔 死雞 · 🧦 臭襪 · 🐀 死老鼠</span>
+      </div>
+
+      <div class="start-row">
+        <div class="highscore-chip" id="select-highscore">BEST: 000000</div>
+        <button class="btn-neon-start" id="btn-start" type="button">START GAME · 開波!</button>
+        <button class="hud-btn" id="btn-select-mute" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+      </div>
+
+      <div class="controls-hint">
+        Desktop: ← → / A D / Mouse Drag &nbsp;·&nbsp; Mobile: Touch &amp; Drag Left/Right &nbsp;·&nbsp; Every 10 snacks = LEVEL UP!
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================
+       PAUSE MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="pause-modal">
+    <div class="arcade-modal">
+      <div class="ko-tag missed-out">PAUSED · 暫停飲杯茶</div>
+      <h2 class="modal-title" style="color:#ffd046;">GAME PAUSED</h2>
+      <p class="death-sub" style="margin:10px 0 18px;">Catch HK street snacks, dodge falling hazards!</p>
+      <div class="modal-actions">
+        <button class="btn-neon-start" id="btn-resume" type="button" style="padding:10px 26px;font-size:16px;">RESUME 繼續</button>
+        <button class="btn-secondary" id="btn-pause-menu" type="button">CHARACTER SELECT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       GAME OVER MODAL
+  ========================================================= -->
+  <div class="modal-backdrop" id="gameover-modal">
+    <div class="arcade-modal">
+      <div class="ko-tag" id="go-badge">HAZARD K.O.!</div>
+      <h2 class="modal-title">GAME OVER</h2>
+      <div class="death-headline" id="go-headline">K.O. by a Smelly Torn Sock!</div>
+      <div class="death-sub" id="go-sub">臭到暈低！扣除 500 分！</div>
+
+      <div class="new-record-pill" id="go-new-record">★ NEW HIGH SCORE 新紀錄! ★</div>
+
+      <div class="stats-grid">
+        <div class="stat-box highlight">
+          <div class="k">FINAL SCORE</div>
+          <div class="v" id="go-score">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">BEST SCORE</div>
+          <div class="v" id="go-best">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">SNACKS CAUGHT</div>
+          <div class="v" id="go-caught">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">LV / MAX COMBO</div>
+          <div class="v" id="go-lv-combo">1 / x1</div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-neon-start" id="btn-retry" type="button" style="padding:11px 28px;font-size:17px;">PLAY AGAIN 再戰!</button>
+        <button class="btn-secondary" id="btn-change-char" type="button">SWITCH CHARACTER</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    /* =========================================================================
+       1. PROCEDURAL RETRO WEB AUDIO ENGINE
+       All arcade SFX, Kai Tak jet roar, comedic hazard splat & alley ambience
+    ========================================================================= */
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.ambienceGain = null;
+        this.muted = false;
+        this.noiseBuffer = null;
+        this.ambienceStarted = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = this.muted ? 0 : 0.72;
+          this.masterGain.connect(this.ctx.destination);
+          this.noiseBuffer = this._createNoiseBuffer(2.5);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (!this.ambienceStarted) {
+          this._startAmbience();
+        }
+      }
+
+      setMuted(m) {
+        this.muted = m;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.02);
+        }
+      }
+
+      toggleMute() {
+        this.setMuted(!this.muted);
+        return this.muted;
+      }
+
+      _createNoiseBuffer(seconds) {
+        const len = Math.floor(this.ctx.sampleRate * seconds);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.4));
+        }
+        return buf;
+      }
+
+      _startAmbience() {
+        if (!this.ctx || !this.noiseBuffer) return;
+        this.ambienceStarted = true;
+        this.ambienceGain = this.ctx.createGain();
+        this.ambienceGain.gain.value = 0.055;
+        this.ambienceGain.connect(this.masterGain);
+
+        // Soft 1970s HK city night hum + faint neon ballast buzz
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 260;
+
+        src.connect(lp);
+        lp.connect(this.ambienceGain);
+        src.start();
+
+        const buzz = this.ctx.createOscillator();
+        buzz.type = 'sawtooth';
+        buzz.frequency.value = 100;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 100;
+        bp.Q.value = 12;
+        const buzzG = this.ctx.createGain();
+        buzzG.gain.value = 0.018;
+        buzz.connect(bp);
+        bp.connect(buzzG);
+        buzzG.connect(this.ambienceGain);
+        buzz.start();
+      }
+
+      _tone(freq, startOffset, duration, type = 'square', vol = 0.16, slideTo = null) {
+        if (!this.ctx || this.muted) return;
+        const t = this.ctx.currentTime + startOffset;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (slideTo !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + duration);
+        }
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + duration + 0.02);
+      }
+
+      playSelect(isFemale = false) {
+        this.unlock();
+        if (isFemale) {
+          this._tone(587.33, 0, 0.08, 'triangle', 0.18);
+          this._tone(880, 0.06, 0.12, 'triangle', 0.16);
+        } else {
+          this._tone(440, 0, 0.08, 'square', 0.11);
+          this._tone(659.25, 0.06, 0.12, 'square', 0.11);
+        }
+      }
+
+      playStart() {
+        this.unlock();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          this._tone(n, i * 0.065, 0.14, 'square', 0.12);
+          this._tone(n * 0.5, i * 0.065, 0.14, 'triangle', 0.12);
+        });
+      }
+
+      playCatch(streak = 1, mult = 1) {
+        this.unlock();
+        // Rising pentatonic pitch as combo streak grows!
+        const pentatonic = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
+        const idx = Math.min(pentatonic.length - 1, Math.max(0, (streak - 1) % pentatonic.length));
+        const octaveBoost = streak >= 10 ? 1.25 : 1.0;
+        const base = pentatonic[idx] * octaveBoost;
+        this._tone(base, 0, 0.09, 'triangle', 0.22);
+        this._tone(base * 1.5, 0.045, 0.11, 'square', 0.09);
+        if (mult >= 2) {
+          this._tone(base * 2.0, 0.08, 0.12, 'sine', 0.13);
+        }
+      }
+
+      playComboUp(mult) {
+        this.unlock();
+        const base = mult >= 5 ? 880 : mult >= 3 ? 784 : 659;
+        this._tone(base, 0, 0.09, 'square', 0.12);
+        this._tone(base * 1.25, 0.07, 0.09, 'square', 0.12);
+        this._tone(base * 1.5, 0.14, 0.18, 'triangle', 0.2);
+      }
+
+      playLevelUp() {
+        this.unlock();
+        // Classic bright Game & Watch / arcade level-up fanfare
+        const seq = [
+          [523.25, 0.00, 0.09],
+          [659.25, 0.08, 0.09],
+          [783.99, 0.16, 0.09],
+          [1046.5, 0.24, 0.16],
+          [783.99, 0.36, 0.09],
+          [1046.5, 0.45, 0.32]
+        ];
+        seq.forEach(([f, off, dur]) => {
+          this._tone(f, off, dur, 'square', 0.12);
+          this._tone(f * 1.5, off, dur, 'triangle', 0.08);
+        });
+      }
+
+      playPowerup() {
+        this.unlock();
+        // Silk-stocking milk tea golden shimmer arpeggio
+        const notes = [587.33, 739.99, 880, 1174.66, 1479.98, 1760];
+        notes.forEach((f, i) => {
+          this._tone(f, i * 0.055, 0.22, 'sine', 0.18);
+          this._tone(f * 0.5, i * 0.055, 0.16, 'triangle', 0.12);
+        });
+      }
+
+      playShieldBlock() {
+        this.unlock();
+        this._tone(620, 0, 0.09, 'triangle', 0.24, 1280);
+        this._tone(940, 0.05, 0.18, 'square', 0.12, 1650);
+        this._tone(320, 0, 0.16, 'sine', 0.2, 140);
+      }
+
+      playMiss() {
+        this.unlock();
+        // Classic LCD handheld "boop-boop" miss drop
+        this._tone(340, 0, 0.12, 'square', 0.13, 250);
+        this._tone(215, 0.13, 0.2, 'square', 0.13, 145);
+      }
+
+      playAirplaneRoar() {
+        this.unlock();
+        if (!this.ctx || !this.noiseBuffer || this.muted) return;
+        const t = this.ctx.currentTime;
+        const dur = 4.2;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+
+        // Bandpass sweeps up then Doppler drops as the jet screams across the alley gap
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = 1.4;
+        bp.frequency.setValueAtTime(240, t);
+        bp.frequency.exponentialRampToValueAtTime(920, t + 1.5);
+        bp.frequency.exponentialRampToValueAtTime(190, t + dur);
+
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.42, t + 1.45);
+        g.gain.linearRampToValueAtTime(0.32, t + 2.3);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+        // Stereo pan left to right
+        let lastNode = g;
+        if (this.ctx.createStereoPanner) {
+          const pan = this.ctx.createStereoPanner();
+          pan.pan.setValueAtTime(-0.85, t);
+          pan.pan.linearRampToValueAtTime(0.85, t + dur);
+          g.connect(pan);
+          lastNode = pan;
+        }
+        src.connect(bp);
+        bp.connect(g);
+        lastNode.connect(this.masterGain);
+        src.start(t);
+        src.stop(t + dur + 0.05);
+
+        // High-pitched 70s turbofan turbine whine
+        const whine = this.ctx.createOscillator();
+        whine.type = 'sine';
+        whine.frequency.setValueAtTime(640, t);
+        whine.frequency.exponentialRampToValueAtTime(860, t + 1.4);
+        whine.frequency.exponentialRampToValueAtTime(410, t + dur);
+        const wg = this.ctx.createGain();
+        wg.gain.setValueAtTime(0.001, t);
+        wg.gain.linearRampToValueAtTime(0.06, t + 1.4);
+        wg.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        whine.connect(wg);
+        wg.connect(this.masterGain);
+        whine.start(t);
+        whine.stop(t + dur + 0.05);
+      }
+
+      playHazardSplat() {
+        this.unlock();
+        if (!this.ctx || !this.noiseBuffer || this.muted) return;
+        const t = this.ctx.currentTime;
+
+        // 1. Wet squelchy splat burst
+        const nSrc = this.ctx.createBufferSource();
+        nSrc.buffer = this.noiseBuffer;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.Q.value = 4.2;
+        filt.frequency.setValueAtTime(1100, t);
+        filt.frequency.exponentialRampToValueAtTime(160, t + 0.34);
+
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.5, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+
+        nSrc.connect(filt);
+        filt.connect(ng);
+        ng.connect(this.masterGain);
+        nSrc.start(t);
+        nSrc.stop(t + 0.38);
+
+        // 2. Comedic "EWW!" nasal slide
+        this._tone(360, 0.02, 0.24, 'sawtooth', 0.16, 130);
+        this._tone(190, 0.04, 0.26, 'triangle', 0.22, 85);
+
+        // 3. Classic comedic cartoon descending "wah-wah-waaaah"
+        this._tone(311.13, 0.34, 0.20, 'sawtooth', 0.11, 293.66);
+        this._tone(277.18, 0.56, 0.20, 'sawtooth', 0.11, 261.63);
+        this._tone(246.94, 0.78, 0.52, 'sawtooth', 0.12, 185.0);
+      }
+    }
+
+    /* =========================================================================
+       2. PROCEDURAL CANVAS TEXTURE FACTORY
+       Rich hand-crafted Cantonese neon signage, HK concrete, clothing & foods
+    ========================================================================= */
+    class TextureFactory {
+      static _makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+
+      static _toTexture(canvas, isColor = true, repeatX = 1, repeatY = 1) {
+        const tex = new THREE.CanvasTexture(canvas);
+        if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+        if (repeatX !== 1 || repeatY !== 1) {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(repeatX, repeatY);
+        }
+        tex.anisotropy = 4;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Authentic glowing Hong Kong neon sign (vertical or horizontal)
+      static createNeonSign(config) {
+        const {
+          text,
+          subtext = '',
+          bg = '#130b1c',
+          border = '#ff2a55',
+          glow = '#ff2a55',
+          textColor = '#fff0f5',
+          vertical = false,
+          icon = null
+        } = config;
+
+        const w = vertical ? 220 : 520;
+        const h = vertical ? 560 : 210;
+        const c = this._makeCanvas(w, h);
+        const ctx = c.getContext('2d');
+
+        // Dark metal sign box with subtle weathering
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle horizontal metal louver lines
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        for (let y = 0; y < h; y += 10) {
+          ctx.fillRect(0, y, w, 2);
+        }
+
+        // Double neon border tube
+        ctx.save();
+        ctx.strokeStyle = border;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 22;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(12, 12, w - 24, h - 24);
+        ctx.strokeStyle = '#ffffff';
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(12, 12, w - 24, h - 24);
+        ctx.restore();
+
+        // Optional icon (e.g. Tooth for 無牌牙醫, Bat-and-Coin for 大押)
+        if (icon === 'tooth') {
+          ctx.save();
+          ctx.translate(w * 0.16, h * 0.5);
+          ctx.strokeStyle = '#6cfaff';
+          ctx.shadowColor = '#00e5ff';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(-22, -26);
+          ctx.quadraticCurveTo(0, -38, 22, -26);
+          ctx.quadraticCurveTo(32, -5, 18, 28);
+          ctx.quadraticCurveTo(10, 38, 4, 14);
+          ctx.quadraticCurveTo(0, 6, -4, 14);
+          ctx.quadraticCurveTo(-10, 38, -18, 28);
+          ctx.quadraticCurveTo(-32, -5, -22, -26);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        } else if (icon === 'pawn') {
+          // Iconic Hong Kong "蝙蝠吊金錢" Pawn Shop motif
+          ctx.save();
+          ctx.translate(w * 0.5, h * 0.21);
+          ctx.strokeStyle = '#47ff85';
+          ctx.shadowColor = '#1bff6b';
+          ctx.shadowBlur = 18;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(0, 12, 34, 0, Math.PI * 2);
+          ctx.stroke();
+          // Bat wings on top
+          ctx.beginPath();
+          ctx.moveTo(-66, -10);
+          ctx.quadraticCurveTo(-36, -42, 0, -18);
+          ctx.quadraticCurveTo(36, -42, 66, -10);
+          ctx.quadraticCurveTo(36, -4, 0, -24);
+          ctx.quadraticCurveTo(-36, -4, -66, -10);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Main Cantonese neon characters
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = textColor;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 13;
+
+        if (vertical) {
+          const chars = [...text];
+          const startY = icon === 'pawn' ? h * 0.48 : h * 0.22;
+          const stepY = icon === 'pawn' ? 115 : (h - 110) / Math.max(1, chars.length);
+          const fontSize = chars.length <= 2 ? 96 : chars.length === 3 ? 86 : 74;
+          ctx.font = `900 ${fontSize}px "Noto Sans TC", "PingFang HK", sans-serif`;
+          chars.forEach((ch, idx) => {
+            const cy = startY + idx * stepY;
+            ctx.strokeStyle = glow;
+            ctx.lineWidth = 4;
+            ctx.strokeText(ch, w * 0.5, cy);
+            ctx.fillText(ch, w * 0.5, cy);
+          });
+        } else {
+          const xCenter = icon === 'tooth' ? w * 0.58 : w * 0.5;
+          const yCenter = subtext ? h * 0.43 : h * 0.52;
+          const fontSize = text.length >= 4 ? 74 : 84;
+          ctx.font = `900 ${fontSize}px "Noto Sans TC", "PingFang HK", sans-serif`;
+          ctx.strokeStyle = glow;
+          ctx.lineWidth = 4;
+          ctx.strokeText(text, xCenter, yCenter);
+          ctx.fillText(text, xCenter, yCenter);
+
+          if (subtext) {
+            ctx.font = '700 21px "Share Tech Mono", monospace';
+            ctx.shadowBlur = 6;
+            ctx.fillStyle = '#ffe999';
+            ctx.fillText(subtext, xCenter, h * 0.80);
+          }
+        }
+        ctx.restore();
+
+        return this._toTexture(c, true);
+      }
+
+      // Weathered 1970s Kowloon concrete tenement wall with grime, water streaks & tile grid
+      static createConcreteWall(baseHex = '#57534e', accentHex = '#43403c') {
+        const c = this._makeCanvas(512, 512);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Mosaic tile seams
+        ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < 512; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+        }
+        for (let y = 0; y < 512; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        }
+
+        // Peeling paint patches
+        for (let i = 0; i < 48; i++) {
+          ctx.fillStyle = i % 2 === 0 ? accentHex : 'rgba(20,18,16,0.18)';
+          ctx.globalAlpha = 0.22 + Math.random() * 0.25;
+          const rx = Math.random() * 512;
+          const ry = Math.random() * 512;
+          ctx.fillRect(rx, ry, 18 + Math.random() * 68, 12 + Math.random() * 54);
+        }
+
+        // Vertical rainwater / rust drips
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 40; i++) {
+          const x = Math.random() * 512;
+          const y0 = Math.random() * 260;
+          const len = 80 + Math.random() * 240;
+          const grad = ctx.createLinearGradient(x, y0, x, y0 + len);
+          grad.addColorStop(0, 'rgba(22, 18, 14, 0.34)');
+          grad.addColorStop(0.5, 'rgba(62, 36, 20, 0.18)');
+          grad.addColorStop(1, 'rgba(22, 18, 14, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, y0, 3 + Math.random() * 7, len);
+        }
+
+        // Fine concrete grain
+        for (let i = 0; i < 2400; i++) {
+          const v = Math.random() > 0.5 ? 255 : 0;
+          ctx.fillStyle = `rgba(${v},${v},${v},${0.04 + Math.random() * 0.05})`;
+          ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+
+        return this._toTexture(c, true, 1.5, 2.5);
+      }
+
+      // Wet Kowloon alley pavement (color + roughness maps for neon puddle reflections!)
+      static createAlleyFloor() {
+        const col = this._makeCanvas(512, 512);
+        const rgh = this._makeCanvas(512, 512);
+        const cctx = col.getContext('2d');
+        const rctx = rgh.getContext('2d');
+
+        cctx.fillStyle = '#24232c';
+        cctx.fillRect(0, 0, 512, 512);
+        rctx.fillStyle = '#c8c8c8'; // rough dry stone
+        rctx.fillRect(0, 0, 512, 512);
+
+        // Paving slab joints
+        cctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        cctx.lineWidth = 3;
+        for (let x = 0; x < 512; x += 64) {
+          cctx.beginPath(); cctx.moveTo(x, 0); cctx.lineTo(x, 512); cctx.stroke();
+        }
+        for (let y = 0; y < 512; y += 64) {
+          cctx.beginPath(); cctx.moveTo(0, y); cctx.lineTo(512, y); cctx.stroke();
+        }
+
+        // Subtle stone variation & asphalt grit
+        for (let i = 0; i < 1800; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const b = 25 + Math.floor(Math.random() * 35);
+          cctx.fillStyle = `rgba(${b},${b},${b + 8},0.35)`;
+          cctx.fillRect(x, y, 3, 3);
+        }
+
+        // Shiny wet puddles (low roughness = dark in roughnessMap)
+        for (let i = 0; i < 14; i++) {
+          const px = 40 + Math.random() * 432;
+          const py = 40 + Math.random() * 432;
+          const rx = 28 + Math.random() * 68;
+          const ry = 20 + Math.random() * 46;
+
+          const cg = cctx.createRadialGradient(px, py, 4, px, py, rx);
+          cg.addColorStop(0, 'rgba(12, 16, 26, 0.72)');
+          cg.addColorStop(1, 'rgba(12, 16, 26, 0)');
+          cctx.fillStyle = cg;
+          cctx.beginPath();
+          cctx.ellipse(px, py, rx, ry, Math.random() * Math.PI, 0, Math.PI * 2);
+          cctx.fill();
+
+          const rg = rctx.createRadialGradient(px, py, 4, px, py, rx);
+          rg.addColorStop(0, '#181818'); // glossy mirror puddle
+          rg.addColorStop(0.7, '#343434');
+          rg.addColorStop(1, 'rgba(200,200,200,0)');
+          rctx.fillStyle = rg;
+          rctx.beginPath();
+          rctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+          rctx.fill();
+        }
+
+        return {
+          map: this._toTexture(col, true, 4, 3),
+          roughnessMap: this._toTexture(rgh, false, 4, 3)
+        };
+      }
+
+      // Tang Suit (唐裝衫) silk texture with frog buttons & cloud brocade
+      static createTangSuit() {
+        const c = this._makeCanvas(512, 512);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#8f1728'; // classic rich crimson silk
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Subtle golden auspicious cloud medallions
+        ctx.strokeStyle = 'rgba(235, 185, 76, 0.22)';
+        ctx.lineWidth = 3;
+        for (let y = 32; y < 512; y += 64) {
+          for (let x = 32; x < 512; x += 64) {
+            ctx.beginPath();
+            ctx.arc(x + ((y / 64) % 2) * 32, y, 18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(x + ((y / 64) % 2) * 32, y, 9, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Center placket seam + golden traditional Chinese frog buttons (盤扣)
+        const cx = 256;
+        ctx.fillStyle = '#5a0c18';
+        ctx.fillRect(cx - 5, 0, 10, 512);
+        ctx.strokeStyle = '#f2c14e';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        for (let y = 95; y <= 415; y += 80) {
+          // Left & right braided loops
+          ctx.beginPath();
+          ctx.moveTo(cx - 38, y);
+          ctx.lineTo(cx + 38, y);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx - 34, y, 7, 0, Math.PI * 2);
+          ctx.arc(cx + 34, y, 7, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffd970';
+          ctx.beginPath();
+          ctx.arc(cx, y, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Mandarin collar trim along top
+        ctx.fillStyle = '#5e0d1a';
+        ctx.fillRect(0, 0, 512, 34);
+        ctx.fillStyle = '#f2c14e';
+        ctx.fillRect(0, 32, 512, 6);
+
+        return this._toTexture(c, true);
+      }
+
+      // Vintage Floral Cheongsam / Qipao (懷舊碎花旗袍) texture
+      static createQipaoFloral() {
+        const c = this._makeCanvas(512, 512);
+        const ctx = c.getContext('2d');
+        // Rich jade-teal vintage silk
+        const grad = ctx.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0, '#0f6a6b');
+        grad.addColorStop(1, '#09494c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Scattered vintage pink/cream peony flowers & golden leaves
+        const flowerColors = ['#ff7aa8', '#ffadcc', '#ffe082', '#ff5488'];
+        for (let i = 0; i < 42; i++) {
+          const fx = (i * 97) % 490 + 12;
+          const fy = (i * 139) % 480 + 18;
+          const col = flowerColors[i % flowerColors.length];
+          const r = 10 + (i % 3) * 4;
+
+          // Leaves
+          ctx.fillStyle = '#2fa86e';
+          ctx.beginPath();
+          ctx.ellipse(fx - r, fy + r * 0.6, r * 0.8, r * 0.35, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(fx + r, fy - r * 0.4, r * 0.75, r * 0.32, 0.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 5 petals
+          ctx.fillStyle = col;
+          for (let p = 0; p < 5; p++) {
+            const a = (p / 5) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(fx + Math.cos(a) * r * 0.58, fy + Math.sin(a) * r * 0.58, r * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#ffea7a';
+          ctx.beginPath();
+          ctx.arc(fx, fy, r * 0.28, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Diagonal golden Qipao piping & frog-button closure on right chest
+        ctx.strokeStyle = '#ffd56b';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(256, 22);
+        ctx.quadraticCurveTo(320, 70, 355, 165);
+        ctx.lineTo(355, 512);
+        ctx.stroke();
+
+        // Collar golden band
+        ctx.fillStyle = '#ffd56b';
+        ctx.fillRect(0, 0, 512, 18);
+
+        return this._toTexture(c, true);
+      }
+
+      // Woven bamboo steamer basket texture
+      static createBambooWeave() {
+        const c = this._makeCanvas(256, 256);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#d4a259';
+        ctx.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 16) {
+          for (let x = 0; x < 256; x += 16) {
+            const odd = ((x / 16) + (y / 16)) % 2 === 0;
+            ctx.fillStyle = odd ? '#e4b870' : '#bc8840';
+            ctx.fillRect(x + 1, y + 1, 14, 14);
+            ctx.strokeStyle = 'rgba(72, 42, 12, 0.32)';
+            ctx.strokeRect(x, y, 16, 16);
+          }
+        }
+        return this._toTexture(c, true, 2, 1);
+      }
+
+      // Stylized caricature cartoon face texture (Male Michael Hui vibe / Female Regina vibe, normal or dizzy)
+      static createCharacterFace(type = 'male', dizzy = false) {
+        const c = this._makeCanvas(512, 256);
+        const ctx = c.getContext('2d');
+        const skin = type === 'male' ? '#f5c49b' : '#fad2b2';
+        ctx.fillStyle = skin;
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Front of sphere UV maps around x = 256, y = 128
+        const cx = 256;
+        const cy = 128;
+
+        // Rosy caricature cheeks
+        ctx.fillStyle = type === 'male' ? 'rgba(235, 118, 92, 0.35)' : 'rgba(245, 102, 140, 0.42)';
+        ctx.beginPath(); ctx.ellipse(cx - 56, cy + 16, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 56, cy + 16, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (dizzy) {
+          // Greenish queasy tint + comical spiral / X eyes
+          ctx.fillStyle = 'rgba(130, 215, 70, 0.42)';
+          ctx.fillRect(0, 0, 512, 256);
+          ctx.strokeStyle = '#1b1a18';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          [-34, 34].forEach(ox => {
+            ctx.beginPath();
+            ctx.moveTo(cx + ox - 14, cy - 22); ctx.lineTo(cx + ox + 14, cy + 4);
+            ctx.moveTo(cx + ox + 14, cy - 22); ctx.lineTo(cx + ox - 14, cy + 4);
+            ctx.stroke();
+          });
+          // Wavy "eww" dizzy mouth
+          ctx.strokeStyle = '#5c1824';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, cy + 36);
+          ctx.quadraticCurveTo(cx - 12, cy + 24, cx, cy + 38);
+          ctx.quadraticCurveTo(cx + 12, cy + 50, cx + 26, cy + 34);
+          ctx.stroke();
+        } else {
+          // Expressive eyes
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.ellipse(cx - 32, cy - 10, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 32, cy - 10, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#1b1615';
+          ctx.beginPath(); ctx.arc(cx - 30, cy - 10, 7.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 34, cy - 10, 7.5, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cx - 27, cy - 13, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 37, cy - 13, 2.8, 0, Math.PI * 2); ctx.fill();
+
+          if (type === 'male') {
+            // Comedic thick raised Michael Hui style eyebrows & cheeky grin
+            ctx.strokeStyle = '#1a1412';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(cx - 52, cy - 32); ctx.quadraticCurveTo(cx - 32, cy - 42, cx - 14, cy - 30); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + 14, cy - 34); ctx.quadraticCurveTo(cx + 34, cy - 48, cx + 52, cy - 32); ctx.stroke();
+
+            // Cheeky comedy smirk
+            ctx.strokeStyle = '#69241b';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(cx - 28, cy + 28);
+            ctx.quadraticCurveTo(cx + 2, cy + 48, cx + 32, cy + 24);
+            ctx.stroke();
+            // White grin teeth glimpse
+            ctx.fillStyle = '#fff9f0';
+            ctx.beginPath();
+            ctx.moveTo(cx - 20, cy + 31);
+            ctx.quadraticCurveTo(cx + 2, cy + 42, cx + 24, cy + 28);
+            ctx.quadraticCurveTo(cx + 2, cy + 36, cx - 20, cy + 31);
+            ctx.fill();
+          } else {
+            // Female: sharp eyeliner, expressive arched brows & bold vintage red lipstick smile
+            ctx.strokeStyle = '#1d1414';
+            ctx.lineWidth = 5.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(cx - 50, cy - 30); ctx.quadraticCurveTo(cx - 32, cy - 42, cx - 15, cy - 32); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + 15, cy - 32); ctx.quadraticCurveTo(cx + 32, cy - 42, cx + 50, cy - 30); ctx.stroke();
+
+            // Eyelashes
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(cx - 46, cy - 16); ctx.lineTo(cx - 54, cy - 22); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx + 46, cy - 16); ctx.lineTo(cx + 54, cy - 22); ctx.stroke();
+
+            // Vintage crimson lipstick
+            ctx.fillStyle = '#d91e48';
+            ctx.beginPath();
+            ctx.moveTo(cx - 22, cy + 32);
+            ctx.quadraticCurveTo(cx - 8, cy + 22, cx, cy + 27);
+            ctx.quadraticCurveTo(cx + 8, cy + 22, cx + 22, cy + 32);
+            ctx.quadraticCurveTo(cx, cy + 48, cx - 22, cy + 32);
+            ctx.fill();
+          }
+        }
+
+        return this._toTexture(c, true);
+      }
+
+      // Vintage Hong Kong Cha Chaan Teng Milk Tea Cup texture (Black & White classic vibe)
+      static createMilkTeaCup() {
+        const c = this._makeCanvas(512, 256);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#faf6ed';
+        ctx.fillRect(0, 0, 512, 256);
+
+        // Iconic red & green rim stripes
+        ctx.fillStyle = '#d42027';
+        ctx.fillRect(0, 14, 512, 16);
+        ctx.fillStyle = '#1b8a4b';
+        ctx.fillRect(0, 36, 512, 8);
+        ctx.fillStyle = '#d42027';
+        ctx.fillRect(0, 224, 512, 12);
+
+        // Vintage Cantonese badge "絲襪奶茶"
+        ctx.fillStyle = '#c91b22';
+        ctx.font = '900 44px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('絲襪奶茶', 128, 128);
+        ctx.fillText('絲襪奶茶', 384, 128);
+
+        ctx.fillStyle = '#1b8a4b';
+        ctx.font = '700 18px "Share Tech Mono", monospace';
+        ctx.fillText('HK TEA TIME', 128, 174);
+        ctx.fillText('HK TEA TIME', 384, 174);
+
+        return this._toTexture(c, true);
+      }
+
+      // Put Chai Ko ceramic bowl (traditional blue-white rim)
+      static createPutChaiBowl() {
+        const c = this._makeCanvas(256, 128);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f2ede1';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#24589c';
+        ctx.fillRect(0, 10, 256, 14);
+        ctx.fillRect(0, 32, 256, 5);
+        for (let x = 16; x < 256; x += 32) {
+          ctx.beginPath();
+          ctx.arc(x, 72, 10, 0, Math.PI * 2);
+          ctx.strokeStyle = '#24589c';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+        return this._toTexture(c, true);
+      }
+
+      // Curry fishball spicy golden glaze
+      static createCurryFishball() {
+        const c = this._makeCanvas(256, 256);
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(110, 100, 16, 128, 128, 140);
+        g.addColorStop(0, '#ffcb38');
+        g.addColorStop(0.65, '#eb8a17');
+        g.addColorStop(1, '#b8500b');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+        // Spice flecks & fried bubbles
+        for (let i = 0; i < 180; i++) {
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(130, 32, 0, 0.55)' : 'rgba(255, 224, 120, 0.45)';
+          ctx.beginPath();
+          ctx.arc(Math.random() * 256, Math.random() * 256, 1.5 + Math.random() * 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return this._toTexture(c, true);
+      }
+
+      // Smelly torn sock texture (dirty ribbed knit + green stink stain + patches)
+      static createSmellySock() {
+        const c = this._makeCanvas(256, 256);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#c8c4a8';
+        ctx.fillRect(0, 0, 256, 256);
+        // Ribbed knit stripes
+        ctx.fillStyle = 'rgba(70, 68, 52, 0.25)';
+        for (let x = 0; x < 256; x += 12) ctx.fillRect(x, 0, 4, 256);
+        // Old faded sports cuff stripes
+        ctx.fillStyle = '#9c3636';
+        ctx.fillRect(0, 16, 256, 14);
+        ctx.fillStyle = '#334c78';
+        ctx.fillRect(0, 38, 256, 10);
+        // Gross green/brown stink blotches
+        for (let i = 0; i < 12; i++) {
+          const px = Math.random() * 256;
+          const py = 70 + Math.random() * 180;
+          const r = 16 + Math.random() * 28;
+          const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+          g.addColorStop(0, 'rgba(116, 168, 36, 0.72)');
+          g.addColorStop(1, 'rgba(116, 168, 36, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+        }
+        // Torn dark hole patch
+        ctx.fillStyle = '#232018';
+        ctx.beginPath(); ctx.ellipse(128, 195, 22, 16, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#6e6a56';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        return this._toTexture(c, true);
+      }
+
+      // Soft circular glow / steam / stink sprite texture for particle systems
+      static createSoftParticle() {
+        const c = this._makeCanvas(64, 64);
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.45, 'rgba(255,255,255,0.65)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        return this._toTexture(c, true);
+      }
+    }
+
+    /* =========================================================================
+       3. 1970s KOWLOON WALLED CITY 3D DIORAMA & KAI TAK AIRPLANE EVENT
+    ========================================================================= */
+    class EnvironmentBuilder {
+      constructor(scene) {
+        this.scene = scene;
+        this.group = new THREE.Group();
+        this.scene.add(this.group);
+
+        this.flickerSigns = [];
+        this.laundryItems = [];
+        this.waterDrips = [];
+        this.airplane = null;
+        this.airplaneState = {
+          active: false,
+          progress: 0,
+          direction: 1,
+          windStrength: 0
+        };
+
+        this._buildSkyBackdrop();
+        this._buildLighting();
+        this._buildAlleyFloor();
+        this._buildWalledCityTowers();
+        this._buildNeonSigns();
+        this._buildWiresAndPipes();
+        this._buildHangingLaundry();
+        this._buildStreetProps();
+        this._buildKaiTakAirplane();
+      }
+
+      _buildSkyBackdrop() {
+        // Warm golden-hour twilight dusk gradient visible through the narrow Walled City sky gap
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 512);
+        grad.addColorStop(0.0, '#10142e');
+        grad.addColorStop(0.28, '#281d4a');
+        grad.addColorStop(0.55, '#682c54');
+        grad.addColorStop(0.76, '#c45949');
+        grad.addColorStop(0.92, '#f09c54');
+        grad.addColorStop(1.0, '#2b1a2a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 512);
+
+        // Soft glowing dusk cloud streaks
+        for (let i = 0; i < 16; i++) {
+          const y = 120 + i * 20;
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 184, 118, 0.14)' : 'rgba(255, 108, 136, 0.10)';
+          ctx.fillRect(0, y, 256, 6 + (i % 4) * 4);
+        }
+
+        const skyTex = new THREE.CanvasTexture(c);
+        skyTex.colorSpace = THREE.SRGBColorSpace;
+
+        const skyPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(46, 30),
+          new THREE.MeshBasicMaterial({ map: skyTex, fog: false })
+        );
+        skyPlane.position.set(0, 10.5, -23);
+        this.group.add(skyPlane);
+      }
+
+      _buildLighting() {
+        // Warm golden-hour hemisphere + strong key directional light for crisp 2.5D readability
+        const hemi = new THREE.HemisphereLight(0xffc99e, 0x262040, 1.05);
+        this.scene.add(hemi);
+
+        const dirKey = new THREE.DirectionalLight(0xffe1b8, 1.65);
+        dirKey.position.set(5.5, 15.5, 11.5);
+        dirKey.castShadow = true;
+        dirKey.shadow.mapSize.set(1024, 1024);
+        dirKey.shadow.camera.near = 2;
+        dirKey.shadow.camera.far = 36;
+        dirKey.shadow.camera.left = -10.5;
+        dirKey.shadow.camera.right = 10.5;
+        dirKey.shadow.camera.top = 15;
+        dirKey.shadow.camera.bottom = -2;
+        dirKey.shadow.bias = -0.0008;
+        this.scene.add(dirKey);
+
+        // Subtle cool cyan rim light from left alley neon & warm magenta/amber bounce from right
+        const rimLeft = new THREE.DirectionalLight(0x52e5ff, 0.72);
+        rimLeft.position.set(-10, 8, 5);
+        this.scene.add(rimLeft);
+
+        const rimRight = new THREE.DirectionalLight(0xff6b8a, 0.68);
+        rimRight.position.set(10, 7, 4);
+        this.scene.add(rimRight);
+
+        // Dedicated soft front fill so falling snacks & character faces always pop clearly
+        const frontFill = new THREE.PointLight(0xfff1d6, 1.4, 24, 1.2);
+        frontFill.position.set(0, 5.5, 8.5);
+        this.scene.add(frontFill);
+      }
+
+      _buildAlleyFloor() {
+        const floorTex = TextureFactory.createAlleyFloor();
+        const floorMat = new THREE.MeshStandardMaterial({
+          map: floorTex.map,
+          roughnessMap: floorTex.roughnessMap,
+          roughness: 0.72,
+          metalness: 0.22
+        });
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(32, 26), floorMat);
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set(0, 0, -5.5);
+        floor.receiveShadow = true;
+        this.group.add(floor);
+
+        // Raised stone curbs framing the playable alley lane
+        const curbMat = new THREE.MeshStandardMaterial({ color: 0x3b3842, roughness: 0.9 });
+        [-7.6, 7.6].forEach(x => {
+          const curb = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.28, 22), curbMat);
+          curb.position.set(x, 0.14, -4);
+          curb.receiveShadow = true;
+          this.group.add(curb);
+        });
+
+        // Subtle glowing lane guide edge strips (subtle drainage channel / curb highlight)
+        const drainMat = new THREE.MeshStandardMaterial({ color: 0x1b1c22, metalness: 0.65, roughness: 0.4 });
+        const grate = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.04, 0.45), drainMat);
+        grate.position.set(0, 0.01, -1.6);
+        this.group.add(grate);
+      }
+
+      _buildWalledCityTowers() {
+        const wallMats = [
+          new THREE.MeshStandardMaterial({ map: TextureFactory.createConcreteWall('#5e5850', '#453f39'), roughness: 0.92 }),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.createConcreteWall('#4b5659', '#343e40'), roughness: 0.90 }),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.createConcreteWall('#69554a', '#4d3c33'), roughness: 0.94 }),
+          new THREE.MeshStandardMaterial({ map: TextureFactory.createConcreteWall('#4c4955', '#35323d'), roughness: 0.90 })
+        ];
+
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x452d22, roughness: 0.72, metalness: 0.62 });
+        const warmWinMat = new THREE.MeshStandardMaterial({
+          color: 0xffd280,
+          emissive: 0xffa63d,
+          emissiveIntensity: 1.05,
+          roughness: 0.35
+        });
+        const coolWinMat = new THREE.MeshStandardMaterial({
+          color: 0xc2f6ea,
+          emissive: 0x5be8cc,
+          emissiveIntensity: 0.85,
+          roughness: 0.35
+        });
+        const darkWinMat = new THREE.MeshStandardMaterial({
+          color: 0x1a1c26,
+          roughness: 0.25,
+          metalness: 0.4
+        });
+        const acMat = new THREE.MeshStandardMaterial({ color: 0x9e9b8f, roughness: 0.7, metalness: 0.25 });
+
+        // Helper to build one stacked tenement facade block with iron window cages (鐵籠)
+        const addTowerBlock = (x, y, z, w, h, d, matIdx, sideDir) => {
+          const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMats[matIdx % wallMats.length]);
+          block.position.set(x, y, z);
+          block.receiveShadow = true;
+          this.group.add(block);
+
+          // Concrete floor ledges / overhangs
+          const floors = Math.max(2, Math.floor(h / 2.35));
+          for (let f = 0; f < floors; f++) {
+            const fy = y - h * 0.5 + 1.2 + f * (h / floors);
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.35, 0.16, d + 0.35), wallMats[(matIdx + 1) % wallMats.length]);
+            ledge.position.set(x, fy - 0.85, z);
+            this.group.add(ledge);
+
+            // Add windows + protruding rusted iron cages (鐵籠) facing the alley
+            const winCount = sideDir === 0 ? Math.max(2, Math.floor(w / 2.1)) : 2;
+            for (let wi = 0; wi < winCount; wi++) {
+              const seed = Math.abs(Math.sin(x * 13.7 + fy * 7.3 + wi * 31.1));
+              const litChoice = seed > 0.62 ? warmWinMat : seed > 0.44 ? coolWinMat : darkWinMat;
+
+              let wx, wz, rotY;
+              if (sideDir !== 0) {
+                wx = x + sideDir * (w * 0.5 + 0.04);
+                wz = z - d * 0.26 + wi * (d * 0.52);
+                rotY = sideDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+              } else {
+                wx = x - w * 0.34 + (winCount === 1 ? 0 : (wi / (winCount - 1)) * w * 0.68);
+                wz = z + d * 0.5 + 0.04;
+                rotY = 0;
+              }
+
+              const winGroup = new THREE.Group();
+              winGroup.position.set(wx, fy, wz);
+              winGroup.rotation.y = rotY;
+
+              const pane = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 1.18), litChoice);
+              winGroup.add(pane);
+
+              // Protruding rusted iron window cage (鐵籠)
+              if (seed > 0.25) {
+                const cageDepth = 0.42;
+                const cageW = 1.26;
+                const cageH = 1.28;
+                // Top & bottom cage rails
+                const railTop = new THREE.Mesh(new THREE.BoxGeometry(cageW, 0.05, cageDepth), ironMat);
+                railTop.position.set(0, cageH * 0.5, cageDepth * 0.5);
+                winGroup.add(railTop);
+                const railBot = new THREE.Mesh(new THREE.BoxGeometry(cageW, 0.06, cageDepth), ironMat);
+                railBot.position.set(0, -cageH * 0.5, cageDepth * 0.5);
+                winGroup.add(railBot);
+
+                // Vertical iron bars across front of cage
+                for (let b = -2; b <= 2; b++) {
+                  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, cageH, 5), ironMat);
+                  bar.position.set(b * 0.27, 0, cageDepth);
+                  winGroup.add(bar);
+                }
+                // Side bars
+                [-cageW * 0.48, cageW * 0.48].forEach(sx => {
+                  const sbar = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, cageH, 5), ironMat);
+                  sbar.position.set(sx, 0, cageDepth * 0.5);
+                  winGroup.add(sbar);
+                });
+
+                // Occasional boxy 1970s window AC unit
+                if (seed > 0.72) {
+                  const ac = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.38, 0.44), acMat);
+                  ac.position.set(0.3, -0.35, 0.22);
+                  winGroup.add(ac);
+                }
+              }
+
+              this.group.add(winGroup);
+            }
+          }
+        };
+
+        // Left canyon towers (stepping inward at upper levels to create claustrophobic Kowloon sky slit!)
+        addTowerBlock(-10.2, 6.2, -3.5, 4.8, 12.6, 6.4, 0, 1);
+        addTowerBlock(-9.3, 13.8, -4.6, 5.2, 7.6, 6.2, 2, 1);
+        addTowerBlock(-9.6, 7.5, -10.2, 5.4, 15.6, 6.4, 1, 1);
+        addTowerBlock(-8.2, 15.2, -10.6, 5.6, 7.4, 5.8, 3, 1);
+
+        // Right canyon towers
+        addTowerBlock(10.2, 6.4, -3.5, 4.8, 13.0, 6.4, 2, -1);
+        addTowerBlock(9.2, 14.0, -4.5, 5.2, 7.8, 6.2, 0, -1);
+        addTowerBlock(9.6, 7.6, -10.2, 5.4, 15.8, 6.4, 3, -1);
+        addTowerBlock(8.1, 15.4, -10.8, 5.6, 7.2, 5.8, 1, -1);
+
+        // Deep background Walled City skyline walls (leaving dramatic narrow central sky gap at y > 9.5!)
+        addTowerBlock(-5.6, 6.2, -15.6, 6.2, 13.4, 4.2, 1, 0);
+        addTowerBlock(5.6, 6.5, -15.6, 6.2, 13.8, 4.2, 0, 0);
+        // Low-mid background tenement bridging the lower back alley so the street feels enclosed, while sky remains open above!
+        addTowerBlock(0, 3.6, -16.8, 7.6, 7.6, 3.6, 3, 0);
+
+        // Rooftop iron water tanks & TV antennas silhouetted against the dusk sky gap!
+        const tankMat = new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.78, metalness: 0.45 });
+        [-6.6, 6.6].forEach((tx, idx) => {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 1.3, 10), tankMat);
+          tank.position.set(tx, 13.4 + idx * 0.4, -14.2);
+          this.group.add(tank);
+          // Classic Yagi rooftop TV antenna
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.6, 5), ironMat);
+          pole.position.set(tx + (idx === 0 ? 1.1 : -1.1), 14.1, -14.0);
+          this.group.add(pole);
+          for (let a = 0; a < 3; a++) {
+            const cross = new THREE.Mesh(new THREE.BoxGeometry(1.1 - a * 0.2, 0.03, 0.03), ironMat);
+            cross.position.set(pole.position.x, 14.6 + a * 0.35, -14.0);
+            this.group.add(cross);
+          }
+        });
+      }
+
+      _buildNeonSigns() {
+        const bracketMat = new THREE.MeshStandardMaterial({ color: 0x262428, metalness: 0.7, roughness: 0.5 });
+
+        const signs = [
+          // 1. 無牌牙醫 (Unlicensed Dentist - glowing cyan & white neon with tooth!)
+          {
+            text: '無牌牙醫',
+            subtext: 'DENTIST · 鑲牙剝牙',
+            bg: '#091a26',
+            border: '#2cf6ff',
+            glow: '#00e5ff',
+            textColor: '#eaffff',
+            icon: 'tooth',
+            vertical: false,
+            pos: [-5.4, 8.8, -5.2],
+            size: [3.7, 1.5, 0.22],
+            lightColor: 0x2cf6ff,
+            attachSide: -1,
+            flicker: true
+          },
+          // 2. 跌打骨科 (Dit Da Bone Setter - fiery red & gold neon)
+          {
+            text: '跌打骨科',
+            subtext: 'BONE SETTER · 祖傳秘方',
+            bg: '#24080f',
+            border: '#ff2f55',
+            glow: '#ff2448',
+            textColor: '#fff0d6',
+            vertical: false,
+            pos: [5.3, 9.2, -5.8],
+            size: [3.7, 1.5, 0.22],
+            lightColor: 0xff3b5c,
+            attachSide: 1,
+            flicker: false
+          },
+          // 3. 魚蛋粉 (Fishball Noodles - warm golden yellow & red)
+          {
+            text: '魚蛋粉',
+            subtext: 'FISHBALL NOODLES',
+            bg: '#241406',
+            border: '#ffbe2e',
+            glow: '#ff9900',
+            textColor: '#fff6c2',
+            vertical: false,
+            pos: [-5.6, 5.2, -4.4],
+            size: [3.1, 1.32, 0.22],
+            lightColor: 0xffb32c,
+            attachSide: -1,
+            flicker: false
+          },
+          // 4. 大押 (Pawn Shop - iconic HK emerald green & gold vertical sign with bat-and-coin!)
+          {
+            text: '大押',
+            bg: '#062014',
+            border: '#3dff7c',
+            glow: '#1eff66',
+            textColor: '#e8ffef',
+            icon: 'pawn',
+            vertical: true,
+            pos: [5.9, 5.6, -4.4],
+            size: [1.38, 3.35, 0.24],
+            lightColor: 0x3cff80,
+            attachSide: 1,
+            flicker: true
+          },
+          // Deeper alley neon signs for rich perspective depth
+          {
+            text: '茶餐廳',
+            bg: '#210a24',
+            border: '#ff5ce1',
+            glow: '#ff3bd8',
+            textColor: '#ffe8fb',
+            vertical: false,
+            pos: [-3.9, 6.8, -10.8],
+            size: [2.8, 1.15, 0.18],
+            lightColor: 0xff5ce1,
+            attachSide: -1,
+            flicker: false
+          },
+          {
+            text: '涼茶',
+            bg: '#0b1e21',
+            border: '#ffcb47',
+            glow: '#ffae2b',
+            textColor: '#fff7d4',
+            vertical: true,
+            pos: [4.2, 6.9, -11.0],
+            size: [1.15, 2.55, 0.18],
+            lightColor: 0xffb840,
+            attachSide: 1,
+            flicker: true
+          },
+          {
+            text: '理髮',
+            bg: '#1c0b16',
+            border: '#44ddff',
+            glow: '#1bcfff',
+            textColor: '#ffffff',
+            vertical: true,
+            pos: [-1.8, 4.9, -14.2],
+            size: [1.05, 2.25, 0.16],
+            lightColor: 0x33ddff,
+            attachSide: 0,
+            flicker: false
+          }
+        ];
+
+        signs.forEach((s, idx) => {
+          const tex = TextureFactory.createNeonSign(s);
+          const signFaceMat = new THREE.MeshStandardMaterial({
+            map: tex,
+            emissiveMap: tex,
+            emissive: new THREE.Color(0xffffff),
+            emissiveIntensity: 1.22,
+            roughness: 0.28
+          });
+          const frameMat = new THREE.MeshStandardMaterial({ color: 0x201d24, roughness: 0.7, metalness: 0.65 });
+
+          const mats = [frameMat, frameMat, frameMat, frameMat, signFaceMat, frameMat];
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(s.size[0], s.size[1], s.size[2]), mats);
+          mesh.position.set(s.pos[0], s.pos[1], s.pos[2]);
+          // Slight natural angle toward viewer
+          mesh.rotation.y = s.attachSide * -0.14;
+          this.group.add(mesh);
+
+          // Steel mounting struts connecting sign back to tenement facade
+          if (s.attachSide !== 0) {
+            const strutLen = 2.6;
+            [-s.size[1] * 0.34, s.size[1] * 0.34].forEach(oy => {
+              const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, strutLen, 6), bracketMat);
+              strut.rotation.z = Math.PI / 2;
+              strut.position.set(s.pos[0] + s.attachSide * (s.size[0] * 0.5 + strutLen * 0.45), s.pos[1] + oy, s.pos[2]);
+              this.group.add(strut);
+            });
+          }
+
+          // Neon pool point light (only on main foreground signs to keep GPU silky fast)
+          let ptLight = null;
+          if (idx < 4) {
+            ptLight = new THREE.PointLight(s.lightColor, 2.4, 13, 1.5);
+            ptLight.position.set(s.pos[0] - s.attachSide * 0.5, s.pos[1], s.pos[2] + 1.2);
+            this.group.add(ptLight);
+          }
+
+          if (s.flicker) {
+            this.flickerSigns.push({
+              mat: signFaceMat,
+              light: ptLight,
+              phase: idx * 2.3,
+              baseIntensity: 1.22
+            });
+          }
+        });
+      }
+
+      _buildWiresAndPipes() {
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x15141a });
+
+        // Tangled overhead electrical wires crisscrossing the alley canyon at multiple heights & depths
+        const wireConfigs = [
+          [-8.2, 10.6, -3.2, 8.2, 10.2, -3.6, 1.25],
+          [-8.0, 10.2, -3.5, 8.0, 10.8, -4.1, 1.55],
+          [-8.1, 9.5, -4.8, 8.1, 9.1, -5.2, 1.1],
+          [-7.8, 11.4, -6.2, 7.8, 11.0, -6.5, 1.4],
+          [-7.9, 8.6, -7.4, 7.9, 9.2, -7.8, 1.3],
+          [-7.6, 10.8, -9.2, 7.6, 10.4, -9.6, 1.5],
+          [-7.4, 7.9, -11.2, 7.4, 8.3, -11.0, 1.05],
+          [-7.5, 12.1, -8.0, 7.5, 11.8, -8.4, 0.9]
+        ];
+
+        wireConfigs.forEach(([x1, y1, z1, x2, y2, z2, sag]) => {
+          const midX = (x1 + x2) * 0.5 + (Math.random() - 0.5) * 1.4;
+          const midY = Math.min(y1, y2) - sag;
+          const midZ = (z1 + z2) * 0.5;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(x1, y1, z1),
+            new THREE.Vector3(midX - 2.2, midY + sag * 0.22, midZ),
+            new THREE.Vector3(midX, midY, midZ),
+            new THREE.Vector3(midX + 2.2, midY + sag * 0.25, midZ),
+            new THREE.Vector3(x2, y2, z2)
+          ]);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.028, 4, false), wireMat);
+          this.group.add(tube);
+        });
+
+        // Rusty vertical & horizontal dripping water pipes running down the tenement facades
+        const pipeMat = new THREE.MeshStandardMaterial({ color: 0x523b2f, roughness: 0.68, metalness: 0.65 });
+        const pipeSpecs = [
+          [-7.5, 6.2, -2.5, 12.4],
+          [-7.4, 6.8, -6.0, 13.5],
+          [7.5, 6.2, -2.8, 12.4],
+          [7.4, 7.0, -6.4, 14.0]
+        ];
+
+        const dripMat = new THREE.MeshStandardMaterial({
+          color: 0xaef6ff,
+          emissive: 0x3ec8e8,
+          emissiveIntensity: 0.5,
+          roughness: 0.1,
+          transparent: true,
+          opacity: 0.85
+        });
+
+        pipeSpecs.forEach(([px, py, pz, len], idx) => {
+          const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, len, 8), pipeMat);
+          pipe.position.set(px, py, pz);
+          this.group.add(pipe);
+
+          // Pipe flange rings
+          for (let r = 1.5; r < len - 1; r += 2.6) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 6, 10), pipeMat);
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(px, r, pz);
+            this.group.add(ring);
+          }
+
+          // Animated dripping water droplet from pipe elbow
+          const elbowX = px + (px < 0 ? 0.28 : -0.28);
+          const elbowY = 4.8 + (idx % 2) * 2.4;
+          const elbow = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 6), pipeMat);
+          elbow.rotation.z = Math.PI / 2;
+          elbow.position.set(px + (px < 0 ? 0.18 : -0.18), elbowY, pz);
+          this.group.add(elbow);
+
+          const drop = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), dripMat);
+          drop.scale.set(0.75, 1.45, 0.75);
+          drop.position.set(elbowX, elbowY, pz);
+          this.group.add(drop);
+
+          this.waterDrips.push({
+            mesh: drop,
+            originX: elbowX,
+            originY: elbowY,
+            originZ: pz,
+            y: elbowY - Math.random() * elbowY,
+            vy: 0
+          });
+        });
+      }
+
+      _buildHangingLaundry() {
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0xb08b4f, roughness: 0.8 });
+        const clothColors = [0xf2e8d5, 0xe85a5a, 0x4ca3dd, 0xf2c94c, 0x82d1a0, 0xf08bb5];
+
+        const poles = [
+          { x: -7.5, y: 7.4, z: -2.8, dir: 1 },
+          { x: 7.5, y: 7.6, z: -3.2, dir: -1 },
+          { x: -7.2, y: 10.1, z: -7.6, dir: 1 },
+          { x: 7.2, y: 9.8, z: -8.0, dir: -1 }
+        ];
+
+        poles.forEach((p, pi) => {
+          const poleLen = 2.4;
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, poleLen, 6), poleMat);
+          pole.rotation.z = Math.PI / 2 + p.dir * 0.08;
+          pole.position.set(p.x + p.dir * (poleLen * 0.45), p.y, p.z);
+          this.group.add(pole);
+
+          for (let i = 0; i < 3; i++) {
+            const pivot = new THREE.Group();
+            const offset = 0.55 + i * 0.62;
+            pivot.position.set(p.x + p.dir * offset, p.y - offset * 0.06, p.z);
+
+            const col = clothColors[(pi * 3 + i) % clothColors.length];
+            const clothMat = new THREE.MeshStandardMaterial({
+              color: col,
+              roughness: 0.88,
+              side: THREE.DoubleSide
+            });
+
+            // Stylized shirt or towel silhouette
+            const w = i === 1 ? 0.56 : 0.46;
+            const h = i === 1 ? 0.72 : 0.62;
+            const cloth = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), clothMat);
+            cloth.position.y = -h * 0.5;
+            pivot.add(cloth);
+
+            // Little sleeves on shirts
+            if (i % 2 === 0) {
+              const sl = new THREE.Mesh(new THREE.BoxGeometry(w + 0.28, 0.22, 0.04), clothMat);
+              sl.position.y = -0.14;
+              pivot.add(sl);
+            }
+
+            this.group.add(pivot);
+            this.laundryItems.push({
+              pivot,
+              phase: pi * 1.7 + i * 1.1,
+              baseRotZ: 0
+            });
+          }
+        });
+      }
+
+      _buildStreetProps() {
+        // Classic Hong Kong red plastic stools (膠凳) & wooden market crates tucked along alley curbs
+        const stoolMat = new THREE.MeshStandardMaterial({ color: 0xc9222b, roughness: 0.42 });
+        const crateMat = new THREE.MeshStandardMaterial({ color: 0x735234, roughness: 0.88 });
+
+        const addStool = (x, z) => {
+          const g = new THREE.Group();
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.06, 12), stoolMat);
+          top.position.y = 0.48;
+          g.add(top);
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * Math.PI * 2 + 0.4;
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.022, 0.48, 6), stoolMat);
+            leg.position.set(Math.cos(a) * 0.16, 0.24, Math.sin(a) * 0.16);
+            leg.rotation.z = -Math.cos(a) * 0.12;
+            leg.rotation.x = Math.sin(a) * 0.12;
+            g.add(leg);
+          }
+          g.position.set(x, 0, z);
+          this.group.add(g);
+        };
+
+        addStool(-7.1, -2.2);
+        addStool(-6.55, -2.7);
+        addStool(6.95, -2.4);
+
+        const crate1 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 0.78), crateMat);
+        crate1.position.set(-7.1, 0.36, -3.8);
+        crate1.rotation.y = 0.22;
+        this.group.add(crate1);
+
+        const crate2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.66, 0.76), crateMat);
+        crate2.position.set(7.15, 0.33, -3.5);
+        crate2.rotation.y = -0.18;
+        this.group.add(crate2);
+
+        const crate3 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.62), crateMat);
+        crate3.position.set(7.1, 0.94, -3.45);
+        crate3.rotation.y = 0.35;
+        this.group.add(crate3);
+      }
+
+      _buildKaiTakAirplane() {
+        // Stylized 1970s Jumbo Jet (Kai Tak Airport tribute!)
+        const jet = new THREE.Group();
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeaeef5, roughness: 0.35, metalness: 0.45 });
+        const bellyMat = new THREE.MeshStandardMaterial({ color: 0x9fa9b8, roughness: 0.4, metalness: 0.55 });
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xd92638, roughness: 0.4 });
+        const tailMat = new THREE.MeshStandardMaterial({ color: 0x165e54, roughness: 0.4 }); // vintage HK retro emerald-teal livery!
+        const engineMat = new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.45, metalness: 0.7 });
+        const glowHeadlight = new THREE.MeshBasicMaterial({ color: 0xfff7cc });
+        const navRed = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+        const navGreen = new THREE.MeshBasicMaterial({ color: 0x22ff66 });
+
+        // Fuselage (aligned along X axis: nose at +X)
+        const fuselage = new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 5.2, 8, 16), bodyMat);
+        fuselage.rotation.z = Math.PI / 2;
+        jet.add(fuselage);
+
+        // Iconic 747 upper deck cockpit hump
+        const hump = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.5, 6, 12), bodyMat);
+        hump.rotation.z = Math.PI / 2;
+        hump.position.set(1.3, 0.34, 0);
+        jet.add(hump);
+
+        // Retro red cheatline stripe along fuselage
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 1.12), stripeMat);
+        stripe.position.set(0.1, 0.04, 0);
+        jet.add(stripe);
+
+        // Swept main wings (left & right along Z)
+        const wingShape = new THREE.BoxGeometry(1.5, 0.12, 7.6);
+        const wings = new THREE.Mesh(wingShape, bellyMat);
+        wings.position.set(0.2, -0.1, 0);
+        jet.add(wings);
+
+        // Tail vertical stabilizer + horizontal stabilizers
+        const vTail = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.7, 0.12), tailMat);
+        vTail.position.set(-2.65, 0.85, 0);
+        vTail.rotation.z = 0.25;
+        jet.add(vTail);
+
+        const hTail = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 2.9), bellyMat);
+        hTail.position.set(-2.75, 0.15, 0);
+        jet.add(hTail);
+
+        // 4 underwing turbofan engines
+        [-2.4, -1.35, 1.35, 2.4].forEach(ez => {
+          const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.95, 10), engineMat);
+          eng.rotation.z = Math.PI / 2;
+          eng.position.set(0.45, -0.35, ez);
+          jet.add(eng);
+        });
+
+        // Glowing twin landing headlights + wingtip navigation strobes
+        const hl1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), glowHeadlight);
+        hl1.position.set(0.9, -0.2, 0.9);
+        const hl2 = hl1.clone();
+        hl2.position.set(0.9, -0.2, -0.9);
+        jet.add(hl1, hl2);
+
+        const stL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), navRed);
+        stL.position.set(0.1, -0.08, -3.8);
+        const stR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), navGreen);
+        stR.position.set(0.1, -0.08, 3.8);
+        jet.add(stL, stR);
+
+        // Subtle warm belly light from city below
+        const jetLight = new THREE.PointLight(0xffe9b0, 3.2, 16, 1.5);
+        jetLight.position.set(1.5, -1.2, 1.5);
+        jet.add(jetLight);
+
+        jet.scale.setScalar(0.92);
+        jet.visible = false;
+        this.group.add(jet);
+        this.airplane = jet;
+      }
+
+      triggerKaiTakFlyby() {
+        if (this.airplaneState.active) return false;
+        this.airplaneState.active = true;
+        this.airplaneState.progress = 0;
+        this.airplaneState.direction = Math.random() > 0.5 ? 1 : -1;
+        this.airplaneState.windStrength = 0;
+        this.airplane.visible = true;
+        return true;
+      }
+
+      getWindForce() {
+        return this.airplaneState.windStrength * this.airplaneState.direction;
+      }
+
+      update(dt, elapsed) {
+        // 1. Subtle authentic neon flicker
+        for (const s of this.flickerSigns) {
+          const n = Math.sin(elapsed * 19 + s.phase) * Math.sin(elapsed * 43 + s.phase * 1.7);
+          const dip = n > 0.86 ? 0.35 : 1.0;
+          s.mat.emissiveIntensity = s.baseIntensity * dip;
+          if (s.light) s.light.intensity = 2.4 * dip;
+        }
+
+        // 2. Kai Tak Airplane flyby across the narrow sky gap
+        if (this.airplaneState.active) {
+          this.airplaneState.progress += dt / 3.9;
+          const p = this.airplaneState.progress;
+          const dir = this.airplaneState.direction;
+
+          // Sweep dramatically across the sky canyon
+          const x = THREE.MathUtils.lerp(-18 * dir, 18 * dir, p);
+          const y = 11.4 + Math.sin(p * Math.PI) * 0.65;
+          const z = -9.2 - Math.sin(p * Math.PI) * 1.2;
+
+          this.airplane.position.set(x, y, z);
+          // Point nose in flight direction with iconic Kai Tak banked turn roll!
+          this.airplane.rotation.set(
+            0.34,
+            dir > 0 ? 0.08 : Math.PI - 0.08,
+            Math.sin(p * Math.PI) * -0.18
+          );
+
+          // Wind gust peaks while plane is overhead (bell curve)
+          this.airplaneState.windStrength = Math.sin(Math.min(1, p) * Math.PI) * 2.45;
+
+          if (p >= 1) {
+            this.airplaneState.active = false;
+            this.airplaneState.windStrength = 0;
+            this.airplane.visible = false;
+          }
+        }
+
+        // 3. Hanging laundry swaying gently in night breeze + whipping hard during Kai Tak wind gust!
+        const wind = this.getWindForce();
+        for (const item of this.laundryItems) {
+          const breeze = Math.sin(elapsed * 2.4 + item.phase) * 0.08;
+          const gust = wind * 0.24 + Math.sin(elapsed * 14 + item.phase) * Math.abs(wind) * 0.06;
+          item.pivot.rotation.z = breeze + gust;
+          item.pivot.rotation.x = Math.cos(elapsed * 1.9 + item.phase) * 0.05;
+        }
+
+        // 4. Dripping water pipes animation
+        for (const d of this.waterDrips) {
+          d.vy += 9.8 * dt;
+          d.y -= d.vy * dt;
+          if (d.y <= 0.06) {
+            d.y = d.originY;
+            d.vy = 0;
+          }
+          d.mesh.position.set(d.originX + wind * 0.04, d.y, d.originZ);
+        }
+      }
+    }
+
+    /* =========================================================================
+       4. STYLIZED CARICATURE 3D CHARACTERS & PROCEDURAL ANIMATIONS
+       Male: Michael Hui (許冠文) Tang Suit + Vintage Glasses + Bamboo Steamer
+       Female: Regina Ip (葉劉淑儀) Broom-head Hair + Floral Qipao + Vendor Tray
+    ========================================================================= */
+    class PlayerRig {
+      constructor(type = 'male') {
+        this.type = type;
+        this.root = new THREE.Group();
+        this.bodyPivot = new THREE.Group();
+        this.root.add(this.bodyPivot);
+
+        this.normalFaceTex = TextureFactory.createCharacterFace(type, false);
+        this.dizzyFaceTex = TextureFactory.createCharacterFace(type, true);
+        this.headMat = null;
+
+        this.headGroup = null;
+        this.hairSecondary = null;
+        this.leftLeg = null;
+        this.rightLeg = null;
+        this.leftArm = null;
+        this.rightArm = null;
+        this.trayGroup = null;
+        this.dizzyStars = null;
+        this.feverAura = null;
+        this.shieldBubble = null;
+
+        // Animation state
+        this.runCycle = 0;
+        this.squashVel = 0;
+        this.squashAmount = 0;
+        this.trayDip = 0;
+        this.hopTimer = 0;
+        this.showcaseBounce = 0;
+        this.isDead = false;
+        this.deathTime = 0;
+        this.lastFacing = 0;
+
+        this._buildMesh();
+        this._buildAuraAndEffects();
+      }
+
+      _buildMesh() {
+        const isMale = this.type === 'male';
+        const skinColor = isMale ? 0xf5c49b : 0xfad2b2;
+        const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.58 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x171418, roughness: 0.32, metalness: 0.12 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: isMale ? 0x1d1b20 : 0x8f1a36, roughness: 0.45 });
+
+        // --- LEGS ---
+        const legMat = new THREE.MeshStandardMaterial({
+          color: isMale ? 0x262835 : 0xf5caa8,
+          roughness: 0.72
+        });
+
+        const buildLeg = (side) => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.24, 0.72, 0);
+          const legMesh = new THREE.Mesh(
+            new THREE.CapsuleGeometry(isMale ? 0.13 : 0.105, 0.44, 6, 10),
+            legMat
+          );
+          legMesh.position.y = -0.32;
+          legMesh.castShadow = true;
+          pivot.add(legMesh);
+
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.38), shoeMat);
+          shoe.position.set(0, -0.63, 0.08);
+          shoe.castShadow = true;
+          pivot.add(shoe);
+
+          // White retro shoe sole / sock cuff on male
+          if (isMale) {
+            const sole = new THREE.Mesh(
+              new THREE.BoxGeometry(0.25, 0.04, 0.39),
+              new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.8 })
+            );
+            sole.position.set(0, -0.69, 0.08);
+            pivot.add(sole);
+          }
+          return pivot;
+        };
+
+        this.leftLeg = buildLeg(-1);
+        this.rightLeg = buildLeg(1);
+        this.bodyPivot.add(this.leftLeg, this.rightLeg);
+
+        // --- TORSO (Tang Suit vs Floral Cheongsam / Qipao) ---
+        if (isMale) {
+          const tangTex = TextureFactory.createTangSuit();
+          const tangMat = new THREE.MeshStandardMaterial({
+            map: tangTex,
+            roughness: 0.46,
+            metalness: 0.12
+          });
+          // Stylized tapered cylinder torso so the UV frog-buttons align dead-center in front!
+          const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.48, 1.05, 20), tangMat);
+          torso.position.y = 1.24;
+          torso.rotation.y = -Math.PI / 2; // align canvas center x=256 to +Z front
+          torso.castShadow = true;
+          this.bodyPivot.add(torso);
+
+          // Mandarin collar ring
+          const collar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.25, 0.28, 0.16, 16),
+            new THREE.MeshStandardMaterial({ color: 0x6b0f1e, roughness: 0.45 })
+          );
+          collar.position.y = 1.78;
+          this.bodyPivot.add(collar);
+        } else {
+          const qipaoTex = TextureFactory.createQipaoFloral();
+          const qipaoMat = new THREE.MeshStandardMaterial({
+            map: qipaoTex,
+            roughness: 0.42,
+            metalness: 0.14
+          });
+          // Tailored hourglass Qipao silhouette via LatheGeometry
+          const pts = [
+            new THREE.Vector2(0.36, 0.0),
+            new THREE.Vector2(0.39, 0.35),
+            new THREE.Vector2(0.31, 0.72),
+            new THREE.Vector2(0.41, 1.06),
+            new THREE.Vector2(0.26, 1.28),
+            new THREE.Vector2(0.20, 1.38)
+          ];
+          const dress = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), qipaoMat);
+          dress.position.y = 0.50;
+          dress.rotation.y = -Math.PI / 2;
+          dress.castShadow = true;
+          this.bodyPivot.add(dress);
+
+          // High golden-trimmed mandarin collar
+          const collar = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.21, 0.23, 0.18, 16),
+            new THREE.MeshStandardMaterial({ color: 0x0d5c5e, roughness: 0.4 })
+          );
+          collar.position.y = 1.84;
+          this.bodyPivot.add(collar);
+          const goldTrim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.215, 0.022, 8, 20),
+            new THREE.MeshStandardMaterial({ color: 0xffd56b, roughness: 0.3, metalness: 0.55 })
+          );
+          goldTrim.rotation.x = Math.PI / 2;
+          goldTrim.position.y = 1.92;
+          this.bodyPivot.add(goldTrim);
+        }
+
+        // --- EXAGGERATED CARICATURE HEAD ---
+        this.headGroup = new THREE.Group();
+        this.headGroup.position.set(0, 2.28, 0.02);
+        this.bodyPivot.add(this.headGroup);
+
+        this.headMat = new THREE.MeshStandardMaterial({
+          map: this.normalFaceTex,
+          roughness: 0.52
+        });
+        // Caricature oversized head
+        const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 20), this.headMat);
+        headSphere.scale.set(0.96, 1.06, 0.94);
+        headSphere.rotation.y = -Math.PI / 2; // UV x=256 faces +Z toward camera
+        headSphere.castShadow = true;
+        this.headGroup.add(headSphere);
+
+        // Cartoon nose & ears
+        const nose = new THREE.Mesh(
+          new THREE.SphereGeometry(isMale ? 0.105 : 0.075, 12, 10),
+          skinMat
+        );
+        nose.scale.set(0.9, 1.1, 1.25);
+        nose.position.set(0, -0.02, 0.45);
+        this.headGroup.add(nose);
+
+        [-0.45, 0.45].forEach(ex => {
+          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), skinMat);
+          ear.scale.set(0.6, 1.15, 0.75);
+          ear.position.set(ex, 0.0, 0.0);
+          this.headGroup.add(ear);
+          if (!isMale) {
+            // Classic pearl stud earrings for Female character
+            const pearl = new THREE.Mesh(
+              new THREE.SphereGeometry(0.055, 10, 8),
+              new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.18, metalness: 0.25 })
+            );
+            pearl.position.set(ex * 1.05, -0.11, 0.06);
+            this.headGroup.add(pearl);
+          }
+        });
+
+        if (isMale) {
+          // --- MALE: 1970s Michael Hui (許冠文) Thick Vintage Glasses + Slick Side-Parted Hair ---
+          const frameMat = new THREE.MeshStandardMaterial({ color: 0x141216, roughness: 0.28, metalness: 0.2 });
+          const lensMat = new THREE.MeshStandardMaterial({
+            color: 0xdff7ff,
+            roughness: 0.08,
+            metalness: 0.15,
+            transparent: true,
+            opacity: 0.34
+          });
+
+          const glasses = new THREE.Group();
+          glasses.position.set(0, 0.05, 0.44);
+
+          [-0.175, 0.175].forEach(gx => {
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.032, 10, 20), frameMat);
+            rim.position.x = gx;
+            glasses.add(rim);
+            const lens = new THREE.Mesh(new THREE.CircleGeometry(0.135, 18), lensMat);
+            lens.position.set(gx, 0, -0.005);
+            glasses.add(lens);
+          });
+          // Glasses bridge & side temples
+          const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.04, 0.04), frameMat);
+          bridge.position.set(0, 0.03, 0);
+          glasses.add(bridge);
+          [-0.31, 0.31].forEach(tx => {
+            const temple = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.04, 0.42), frameMat);
+            temple.position.set(tx, 0.03, -0.20);
+            glasses.add(temple);
+          });
+          this.headGroup.add(glasses);
+
+          // Slick 1970s combed-over vintage hair cap + sideburns
+          const hairCap = new THREE.Mesh(
+            new THREE.SphereGeometry(0.505, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56),
+            hairMat
+          );
+          hairCap.position.set(0, 0.07, -0.04);
+          hairCap.rotation.x = -0.18;
+          this.headGroup.add(hairCap);
+
+          // Exaggerated combed side-part pompadour wave on top
+          this.hairSecondary = new THREE.Group();
+          const wave = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.36, 6, 12), hairMat);
+          wave.rotation.z = Math.PI / 2 - 0.18;
+          wave.position.set(0.06, 0.47, 0.15);
+          this.hairSecondary.add(wave);
+          this.headGroup.add(this.hairSecondary);
+
+          // Classic 70s sideburns
+          [-0.43, 0.43].forEach(sx => {
+            const burn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.24, 0.12), hairMat);
+            burn.position.set(sx, 0.04, 0.12);
+            this.headGroup.add(burn);
+          });
+        } else {
+          // --- FEMALE: Iconic Voluminous Swept-Back "Broom-Head" Hairstyle (掃把頭)! ---
+          const hairCap = new THREE.Mesh(
+            new THREE.SphereGeometry(0.51, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+            hairMat
+          );
+          hairCap.position.set(0, 0.08, -0.06);
+          hairCap.rotation.x = -0.22;
+          this.headGroup.add(hairCap);
+
+          this.hairSecondary = new THREE.Group();
+          this.hairSecondary.position.set(0, 0.24, -0.05);
+
+          // Towering sculpted swept-back "broom" hair crown & wide fanned bristle plumes (掃把頭)!
+          const mainSwept = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.05, 16), hairMat);
+          mainSwept.scale.set(1.36, 1.05, 0.92);
+          mainSwept.rotation.x = -0.72; // dramatically swept upward & backward!
+          mainSwept.position.set(0, 0.42, -0.20);
+          mainSwept.castShadow = true;
+          this.hairSecondary.add(mainSwept);
+
+          // Wide flared side-swept hair wings (unmistakable wide broom silhouette from the front!)
+          const wingAngles = [-0.68, -0.34, 0, 0.34, 0.68];
+          wingAngles.forEach((ang) => {
+            const plume = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.68, 6, 10), hairMat);
+            plume.position.set(Math.sin(ang) * 0.56, 0.44 - Math.abs(ang) * 0.12, -0.14 - Math.cos(ang) * 0.14);
+            plume.rotation.z = -ang * 1.28;
+            plume.rotation.x = -0.66;
+            plume.castShadow = true;
+            this.hairSecondary.add(plume);
+          });
+
+          // Glossy hair highlight ridge at the swept-back forehead lift
+          const highlightMat = new THREE.MeshStandardMaterial({ color: 0x332d38, roughness: 0.22, metalness: 0.25 });
+          const liftRoll = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.11, 10, 18, Math.PI), highlightMat);
+          liftRoll.position.set(0, 0.18, 0.16);
+          liftRoll.rotation.x = -0.45;
+          this.hairSecondary.add(liftRoll);
+
+          this.headGroup.add(this.hairSecondary);
+        }
+
+        // --- ARMS & CATCHING TRAY ---
+        const sleeveMat = new THREE.MeshStandardMaterial({
+          color: isMale ? 0x8f1728 : 0x0f6a6b,
+          roughness: 0.5
+        });
+
+        const buildArm = (side) => {
+          const armPivot = new THREE.Group();
+          armPivot.position.set(side * 0.48, 1.62, 0.08);
+
+          const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.36, 6, 10), sleeveMat);
+          upper.position.set(side * 0.08, -0.05, 0.22);
+          upper.rotation.x = Math.PI * 0.42;
+          upper.rotation.z = -side * 0.22;
+          upper.castShadow = true;
+          armPivot.add(upper);
+
+          const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), skinMat);
+          hand.position.set(side * 0.14, -0.06, 0.52);
+          armPivot.add(hand);
+          return armPivot;
+        };
+
+        this.leftArm = buildArm(-1);
+        this.rightArm = buildArm(1);
+        this.bodyPivot.add(this.leftArm, this.rightArm);
+
+        // --- HERO CATCHING TRAY (Bamboo Steamer Tray vs Street-Vendor Tray) ---
+        this.trayGroup = new THREE.Group();
+        this.trayGroup.position.set(0, 1.56, 0.66);
+        this.bodyPivot.add(this.trayGroup);
+
+        if (isMale) {
+          // Woven Bamboo Dim Sum Steamer Tray (點心竹籠托盤)
+          const bambooTex = TextureFactory.createBambooWeave();
+          const bambooMat = new THREE.MeshStandardMaterial({
+            map: bambooTex,
+            roughness: 0.65
+          });
+          const rimMat = new THREE.MeshStandardMaterial({
+            color: 0xe8bc6b,
+            emissive: 0x3b2406,
+            emissiveIntensity: 0.35,
+            roughness: 0.52
+          });
+          // Wide circular steamer basket rim + recessed base
+          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.88, 0.24, 24, 1, true), bambooMat);
+          rim.material.side = THREE.DoubleSide;
+          rim.castShadow = true;
+          this.trayGroup.add(rim);
+
+          const topLip = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.045, 8, 28), rimMat);
+          topLip.rotation.x = Math.PI / 2;
+          topLip.position.y = 0.12;
+          this.trayGroup.add(topLip);
+
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.87, 0.87, 0.06, 24), bambooMat);
+          base.position.y = -0.09;
+          base.receiveShadow = true;
+          this.trayGroup.add(base);
+        } else {
+          // Retro HK Street-Vendor Aluminum & Red-Trim Tray (街邊小販托盤)
+          const trayMetal = new THREE.MeshStandardMaterial({
+            color: 0xdce3eb,
+            roughness: 0.32,
+            metalness: 0.68
+          });
+          const redTrim = new THREE.MeshStandardMaterial({
+            color: 0xe32645,
+            emissive: 0x4a0814,
+            emissiveIntensity: 0.35,
+            roughness: 0.4
+          });
+          const linerMat = new THREE.MeshStandardMaterial({ color: 0xfff8e6, roughness: 0.88 });
+
+          const deck = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.08, 1.24), trayMetal);
+          deck.position.y = -0.06;
+          deck.castShadow = true;
+          deck.receiveShadow = true;
+          this.trayGroup.add(deck);
+
+          const paperLiner = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.02, 1.04), linerMat);
+          paperLiner.position.y = -0.01;
+          this.trayGroup.add(paperLiner);
+
+          // Raised red vendor tray walls
+          const wallF = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.18, 0.06), redTrim);
+          wallF.position.set(0, 0.04, 0.61);
+          const wallB = wallF.clone();
+          wallB.position.z = -0.61;
+          const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 1.24), redTrim);
+          wallL.position.set(-0.94, 0.04, 0);
+          const wallR = wallL.clone();
+          wallR.position.x = 0.94;
+          this.trayGroup.add(wallF, wallB, wallL, wallR);
+
+          // Vendor neck strap hinting at classic HK hawker tray!
+          const strapMat = new THREE.MeshStandardMaterial({ color: 0xc92a3e, roughness: 0.8 });
+          [-0.62, 0.62].forEach(sx => {
+            const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.72, 6), strapMat);
+            strap.position.set(sx * 0.72, 0.24, -0.35);
+            strap.rotation.x = 0.58;
+            strap.rotation.z = sx > 0 ? 0.35 : -0.35;
+            this.trayGroup.add(strap);
+          });
+        }
+      }
+
+      _buildAuraAndEffects() {
+        // 1. Orbiting 3D Golden Dizzy Stars (shown on comedic death!)
+        this.dizzyStars = new THREE.Group();
+        this.dizzyStars.position.set(0, 0.72, 0);
+        this.dizzyStars.visible = false;
+        const starMat = new THREE.MeshBasicMaterial({ color: 0xffe44d });
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), starMat);
+          star.position.set(Math.cos(a) * 0.55, Math.sin(a * 2) * 0.07, Math.sin(a) * 0.55);
+          this.dizzyStars.add(star);
+        }
+        this.headGroup.add(this.dizzyStars);
+
+        // 2. Golden Tea-Time Fever Aura Rings & Protective Shield Bubble
+        this.feverAura = new THREE.Group();
+        this.feverAura.position.set(0, 1.35, 0.15);
+        this.feverAura.visible = false;
+
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xffd54a,
+          transparent: true,
+          opacity: 0.75,
+          side: THREE.DoubleSide
+        });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.045, 8, 32), ringMat);
+        ring1.rotation.x = Math.PI / 2;
+        ring1.position.y = -1.12;
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.03, 8, 32), ringMat);
+        ring2.rotation.x = Math.PI * 0.42;
+        this.feverAura.add(ring1, ring2);
+
+        this.shieldBubble = new THREE.Mesh(
+          new THREE.SphereGeometry(1.52, 22, 18),
+          new THREE.MeshStandardMaterial({
+            color: 0xffe066,
+            emissive: 0xffb300,
+            emissiveIntensity: 0.75,
+            transparent: true,
+            opacity: 0.22,
+            roughness: 0.1,
+            metalness: 0.1,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        this.feverAura.add(this.shieldBubble);
+        this.root.add(this.feverAura);
+      }
+
+      setFeverVisual(active, hasShield) {
+        this.feverAura.visible = active;
+        this.shieldBubble.visible = active && hasShield;
+      }
+
+      triggerCatch(comboMult = 1) {
+        // Snappy squash-and-stretch impulse + tray dip + celebratory mini-hop on combos
+        this.squashAmount = -0.22;
+        this.squashVel = 2.6;
+        this.trayDip = 0.22;
+        if (comboMult >= 2) {
+          this.hopTimer = 0.24;
+        }
+      }
+
+      triggerDeath() {
+        this.isDead = true;
+        this.deathTime = 0;
+        this.headMat.map = this.dizzyFaceTex;
+        this.headMat.needsUpdate = true;
+        this.dizzyStars.visible = true;
+        this.feverAura.visible = false;
+      }
+
+      resetState() {
+        this.isDead = false;
+        this.deathTime = 0;
+        this.squashAmount = 0;
+        this.squashVel = 0;
+        this.trayDip = 0;
+        this.hopTimer = 0;
+        this.headMat.map = this.normalFaceTex;
+        this.headMat.needsUpdate = true;
+        this.dizzyStars.visible = false;
+        this.feverAura.visible = false;
+        this.bodyPivot.position.set(0, 0, 0);
+        this.bodyPivot.rotation.set(0, 0, 0);
+        this.bodyPivot.scale.set(1, 1, 1);
+        this.leftLeg.rotation.set(0, 0, 0);
+        this.rightLeg.rotation.set(0, 0, 0);
+        this.headGroup.rotation.set(0, 0, 0);
+      }
+
+      getCatchWorldPos(targetVec) {
+        this.trayGroup.getWorldPosition(targetVec);
+        return targetVec;
+      }
+
+      updateShowcase(dt, elapsed, isSelected) {
+        // Lively showcase pose on Character Select screen!
+        this.showcaseBounce += dt * (isSelected ? 5.2 : 2.4);
+        const bob = isSelected ? Math.abs(Math.sin(this.showcaseBounce)) * 0.16 : Math.sin(this.showcaseBounce) * 0.03;
+        this.bodyPivot.position.y = bob;
+        this.bodyPivot.rotation.y = isSelected
+          ? Math.sin(elapsed * 2.1) * 0.32
+          : Math.sin(elapsed * 0.9) * 0.12;
+        this.bodyPivot.rotation.z = isSelected ? Math.sin(this.showcaseBounce) * 0.05 : 0;
+
+        this.headGroup.rotation.z = Math.sin(elapsed * (isSelected ? 3.8 : 1.6)) * 0.06;
+        this.trayGroup.position.y = 1.56 + Math.sin(elapsed * (isSelected ? 5.2 : 2.0)) * 0.04;
+
+        if (this.hairSecondary) {
+          this.hairSecondary.rotation.z = Math.sin(elapsed * 4.2) * (isSelected ? 0.08 : 0.02);
+        }
+        const targetScale = isSelected ? 1.07 : 0.92;
+        this.root.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, dt * 8));
+      }
+
+      updateGameplay(dt, elapsed, vx, isFever) {
+        this.root.scale.set(1, 1, 1);
+
+        if (this.isDead) {
+          // Dramatic comedic dizzy spin -> wobble -> flop flat onto alley floor!
+          this.deathTime += dt;
+          this.dizzyStars.rotation.y += dt * 7.5;
+
+          if (this.deathTime < 0.72) {
+            const p = this.deathTime / 0.72;
+            this.bodyPivot.rotation.y = p * Math.PI * 3.5;
+            this.bodyPivot.rotation.z = Math.sin(p * Math.PI * 5) * 0.28;
+            this.bodyPivot.position.y = Math.abs(Math.sin(p * Math.PI * 3)) * 0.25;
+            this.headGroup.rotation.z = Math.sin(this.deathTime * 22) * 0.24;
+          } else {
+            const fallP = Math.min(1, (this.deathTime - 0.72) / 0.36);
+            const eased = 1 - Math.pow(1 - fallP, 3);
+            this.bodyPivot.rotation.y = THREE.MathUtils.lerp(this.bodyPivot.rotation.y, 0.2, dt * 6);
+            this.bodyPivot.rotation.x = -eased * (Math.PI * 0.47);
+            this.bodyPivot.position.y = THREE.MathUtils.lerp(0.2, 0.34, eased);
+            // Comedic legs kicking up in the air!
+            this.leftLeg.rotation.x = Math.sin(this.deathTime * 15) * 0.45;
+            this.rightLeg.rotation.x = -Math.sin(this.deathTime * 15) * 0.45;
+            this.headGroup.rotation.z = Math.sin(this.deathTime * 6) * 0.14;
+          }
+          return;
+        }
+
+        const speed = Math.abs(vx);
+        const speedNorm = Math.min(1, speed / 9.5);
+
+        // 1. Bouncy running cycle
+        if (speedNorm > 0.05) {
+          this.runCycle += dt * (11.5 + speedNorm * (isFever ? 9.5 : 5.5));
+          this.lastFacing = vx > 0 ? 1 : -1;
+        } else {
+          this.runCycle += dt * 2.6;
+        }
+
+        const stride = Math.sin(this.runCycle) * speedNorm;
+        this.leftLeg.rotation.x = stride * 0.85;
+        this.rightLeg.rotation.x = -stride * 0.85;
+
+        // Comedic bouncy hop while sprinting + mini celebratory hop on catch
+        let hopY = Math.abs(Math.cos(this.runCycle)) * 0.19 * speedNorm;
+        if (this.hopTimer > 0) {
+          this.hopTimer = Math.max(0, this.hopTimer - dt);
+          hopY += Math.sin((this.hopTimer / 0.24) * Math.PI) * 0.28;
+        }
+        const idleBreath = Math.sin(elapsed * 3.4) * 0.03 * (1 - speedNorm);
+        this.bodyPivot.position.y = hopY + idleBreath;
+
+        // Torso tilt & slight turn toward running direction (keeps 2.5D character super expressive)
+        const targetLeanZ = -vx * 0.026;
+        const targetTurnY = THREE.MathUtils.clamp(vx * 0.038, -0.34, 0.34);
+        this.bodyPivot.rotation.z = THREE.MathUtils.lerp(this.bodyPivot.rotation.z, targetLeanZ, Math.min(1, dt * 12));
+        this.bodyPivot.rotation.y = THREE.MathUtils.lerp(this.bodyPivot.rotation.y, targetTurnY, Math.min(1, dt * 12));
+        this.bodyPivot.rotation.x = speedNorm * 0.08;
+
+        // Head & hair secondary follow-through (broom-head swishes!)
+        this.headGroup.rotation.z = THREE.MathUtils.lerp(this.headGroup.rotation.z, vx * 0.015, Math.min(1, dt * 10));
+        if (this.hairSecondary) {
+          const targetHairZ = THREE.MathUtils.clamp(-vx * 0.024, -0.22, 0.22) + Math.sin(this.runCycle * 2) * 0.04 * speedNorm;
+          this.hairSecondary.rotation.z = THREE.MathUtils.lerp(this.hairSecondary.rotation.z, targetHairZ, Math.min(1, dt * 9));
+        }
+
+        // 2. Squash & stretch spring physics on catch
+        const k = 150;
+        const damp = 13;
+        this.squashVel += (-k * this.squashAmount - damp * this.squashVel) * dt;
+        this.squashAmount += this.squashVel * dt;
+        const sy = 1 + this.squashAmount;
+        const sxz = 1 - this.squashAmount * 0.65;
+        this.bodyPivot.scale.set(sxz, sy, sxz);
+
+        // 3. Tray stabilization & catch dip
+        this.trayDip = THREE.MathUtils.lerp(this.trayDip, 0, Math.min(1, dt * 14));
+        this.trayGroup.position.y = 1.56 - this.trayDip + Math.sin(this.runCycle * 2) * 0.03 * speedNorm;
+        this.trayGroup.rotation.z = -this.bodyPivot.rotation.z * 0.65;
+
+        // 4. Golden Tea-Time Fever Aura animation
+        if (this.feverAura.visible) {
+          this.feverAura.children[0].rotation.z += dt * 4.5;
+          this.feverAura.children[1].rotation.y -= dt * 3.8;
+          this.feverAura.children[1].rotation.z += dt * 2.2;
+          if (this.shieldBubble.visible) {
+            const pulse = 1 + Math.sin(elapsed * 9) * 0.045;
+            this.shieldBubble.scale.setScalar(pulse);
+          }
+        }
+      }
+    }
+
+    /* =========================================================================
+       5. FALLING OBJECTS FACTORY & GPU PARTICLE SYSTEM
+       4 Iconic HK Street Snacks + Silk-Stocking Milk Tea + 4 Gross Hazards
+    ========================================================================= */
+    class ItemFactory {
+      constructor() {
+        // Pre-build shared textures & materials for zero frame stutter on spawn!
+        this.putChaiBowlTex = TextureFactory.createPutChaiBowl();
+        this.curryBallTex = TextureFactory.createCurryFishball();
+        this.milkTeaTex = TextureFactory.createMilkTeaCup();
+        this.sockTex = TextureFactory.createSmellySock();
+
+        this.softGlowTex = TextureFactory.createSoftParticle();
+        this.bambooMat = new THREE.MeshStandardMaterial({ color: 0xe6c17a, roughness: 0.72 });
+      }
+
+      create(kind) {
+        const root = new THREE.Group();
+        let meta = {};
+
+        switch (kind) {
+          case 'char_siu_bao': {
+            meta = { kind, category: 'good', label: '叉燒包!', en: 'Char Siu Bao', points: 100, radius: 0.56, steam: true };
+            const bunMat = new THREE.MeshStandardMaterial({
+              color: 0xfff8eb,
+              emissive: 0x382c1e,
+              emissiveIntensity: 0.25,
+              roughness: 0.78
+            });
+            const porkMat = new THREE.MeshStandardMaterial({
+              color: 0xa61f12,
+              emissive: 0x450904,
+              emissiveIntensity: 0.35,
+              roughness: 0.22
+            });
+
+            // Fluffy steamed base bun
+            const base = new THREE.Mesh(new THREE.SphereGeometry(0.46, 18, 14), bunMat);
+            base.scale.set(1.08, 0.82, 1.08);
+            base.position.y = -0.05;
+            base.castShadow = true;
+            root.add(base);
+
+            // 3 iconic blooming steamed top petals cracking open at crown
+            for (let i = 0; i < 3; i++) {
+              const a = (i / 3) * Math.PI * 2;
+              const petal = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), bunMat);
+              petal.scale.set(1.15, 0.75, 0.9);
+              petal.position.set(Math.cos(a) * 0.21, 0.23, Math.sin(a) * 0.21);
+              petal.rotation.z = -Math.cos(a) * 0.45;
+              petal.rotation.x = Math.sin(a) * 0.45;
+              root.add(petal);
+            }
+
+            // Glistening BBQ char siu pork filling peeking from split top!
+            const filling = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), porkMat);
+            filling.position.set(0, 0.24, 0);
+            root.add(filling);
+
+            // Classic square white dim-sum steaming paper underneath
+            const paper = new THREE.Mesh(
+              new THREE.BoxGeometry(0.76, 0.03, 0.76),
+              new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
+            );
+            paper.position.y = -0.38;
+            root.add(paper);
+            break;
+          }
+
+          case 'put_chai_ko': {
+            meta = { kind, category: 'good', label: '砵仔糕!', en: 'Put Chai Ko', points: 100, radius: 0.56 };
+            // Tiny traditional blue-white ceramic bowl via LatheGeometry
+            const bowlPts = [
+              new THREE.Vector2(0.01, 0.0),
+              new THREE.Vector2(0.24, 0.0),
+              new THREE.Vector2(0.36, 0.16),
+              new THREE.Vector2(0.45, 0.42),
+              new THREE.Vector2(0.48, 0.44)
+            ];
+            const bowlMat = new THREE.MeshStandardMaterial({
+              map: this.putChaiBowlTex,
+              roughness: 0.28,
+              side: THREE.DoubleSide
+            });
+            const bowl = new THREE.Mesh(new THREE.LatheGeometry(bowlPts, 20), bowlMat);
+            bowl.position.y = -0.32;
+            bowl.castShadow = true;
+            root.add(bowl);
+
+            // Glossy brown-sugar pudding dome inside
+            const pudMat = new THREE.MeshStandardMaterial({
+              color: 0x99521e,
+              emissive: 0x331604,
+              emissiveIntensity: 0.28,
+              roughness: 0.18
+            });
+            const pudding = new THREE.Mesh(new THREE.SphereGeometry(0.41, 16, 12), pudMat);
+            pudding.scale.set(1.0, 0.56, 1.0);
+            pudding.position.y = 0.06;
+            root.add(pudding);
+
+            // Embedded sweet red adzuki beans on top!
+            const beanMat = new THREE.MeshStandardMaterial({ color: 0x5c0f1b, roughness: 0.3 });
+            const beanOffsets = [[-0.14, 0.12], [0.16, 0.08], [0.02, -0.15], [-0.12, -0.10], [0.14, -0.14], [0.0, 0.04]];
+            beanOffsets.forEach(([bx, bz]) => {
+              const bean = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), beanMat);
+              bean.scale.set(1.2, 0.7, 0.9);
+              bean.position.set(bx, 0.24, bz);
+              root.add(bean);
+            });
+
+            // Two iconic crossed bamboo sticks skewering the Put Chai Ko!
+            [-0.22, 0.22].forEach(tilt => {
+              const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.12, 6), this.bambooMat);
+              stick.position.set(tilt * 0.4, 0.35, 0);
+              stick.rotation.z = tilt * 1.4;
+              root.add(stick);
+            });
+            break;
+          }
+
+          case 'curry_fishball': {
+            meta = { kind, category: 'good', label: '咖喱魚蛋!', en: 'Curry Fishballs', points: 100, radius: 0.56 };
+            const ballMat = new THREE.MeshStandardMaterial({
+              map: this.curryBallTex,
+              emissive: 0x522100,
+              emissiveIntensity: 0.35,
+              roughness: 0.26
+            });
+
+            const skewerGroup = new THREE.Group();
+            skewerGroup.rotation.z = -0.35;
+
+            // Long bamboo skewer
+            const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 1.55, 6), this.bambooMat);
+            stick.position.y = -0.05;
+            skewerGroup.add(stick);
+
+            // 4 plump bouncy golden-orange curry fishballs threaded onto skewer
+            for (let i = 0; i < 4; i++) {
+              const ball = new THREE.Mesh(new THREE.SphereGeometry(0.215, 14, 12), ballMat);
+              ball.scale.set(1.06, 0.94, 1.06);
+              ball.position.y = -0.26 + i * 0.31;
+              ball.castShadow = true;
+              skewerGroup.add(ball);
+            }
+            root.add(skewerGroup);
+            break;
+          }
+
+          case 'egg_waffle': {
+            meta = { kind, category: 'good', label: '雞蛋仔!', en: 'Egg Waffle', points: 120, radius: 0.58 };
+            const waffleMat = new THREE.MeshStandardMaterial({
+              color: 0xe69f35,
+              emissive: 0x4f2a04,
+              emissiveIntensity: 0.3,
+              roughness: 0.55
+            });
+            const crustMat = new THREE.MeshStandardMaterial({
+              color: 0xc2771b,
+              roughness: 0.65
+            });
+            const paperMat = new THREE.MeshStandardMaterial({ color: 0xfff5e0, roughness: 0.85 });
+
+            // Curved crispy waffle web backing
+            const web = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.82, 0.09), crustMat);
+            web.position.y = 0.08;
+            root.add(web);
+
+            // Honeycomb grid of puffed golden egg-waffle bubbles (4x4 staggered)!
+            for (let r = 0; r < 4; r++) {
+              for (let c = 0; c < 4; c++) {
+                const bx = -0.31 + c * 0.205 + (r % 2 === 0 ? 0.03 : -0.03);
+                const by = -0.20 + r * 0.205;
+                if (Math.hypot(bx, by - 0.08) > 0.50) continue;
+                const puff = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), waffleMat);
+                puff.scale.set(1, 1, 1.35);
+                puff.position.set(bx, by, 0);
+                puff.castShadow = true;
+                root.add(puff);
+              }
+            }
+
+            // Iconic retro triangular folded paper wrapper at bottom
+            const sleeve = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.58, 4), paperMat);
+            sleeve.rotation.x = Math.PI;
+            sleeve.rotation.y = Math.PI / 4;
+            sleeve.scale.set(1.1, 1.0, 0.45);
+            sleeve.position.y = -0.32;
+            root.add(sleeve);
+            break;
+          }
+
+          case 'milk_tea': {
+            meta = { kind, category: 'powerup', label: '絲襪奶茶! FEVER!', en: 'Silk-Stocking Milk Tea', points: 250, radius: 0.62 };
+            const cupMat = new THREE.MeshStandardMaterial({
+              map: this.milkTeaTex,
+              emissive: 0x3b2c10,
+              emissiveIntensity: 0.35,
+              roughness: 0.22
+            });
+            const teaMat = new THREE.MeshStandardMaterial({
+              color: 0xc27029,
+              emissive: 0x6b3508,
+              emissiveIntensity: 0.4,
+              roughness: 0.14
+            });
+            const saucerMat = new THREE.MeshStandardMaterial({ color: 0xfaf5eb, roughness: 0.24 });
+
+            // Saucer
+            const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.36, 0.08, 20), saucerMat);
+            saucer.position.y = -0.34;
+            root.add(saucer);
+
+            // Classic thick HK cha chaan teng ceramic mug
+            const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.29, 0.56, 20), cupMat);
+            cup.position.y = -0.02;
+            cup.castShadow = true;
+            root.add(cup);
+
+            // Cup handle
+            const handle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.045, 8, 16, Math.PI * 1.25), saucerMat);
+            handle.position.set(0.36, -0.01, 0);
+            handle.rotation.z = -Math.PI * 0.6;
+            root.add(handle);
+
+            // Creamy caramel silk-stocking milk tea top surface
+            const teaTop = new THREE.Mesh(new THREE.CircleGeometry(0.34, 18), teaMat);
+            teaTop.rotation.x = -Math.PI / 2;
+            teaTop.position.y = 0.255;
+            root.add(teaTop);
+            break;
+          }
+
+          case 'poop': {
+            meta = {
+              kind, category: 'hazard', label: '一嚿屎!!', en: 'Mystery Poop',
+              koHeadline: 'Splat! Flattened by a Mystery Poop!',
+              koSub: '天降黃金一嚿屎！中正頭頂臭到暈！(-500分)',
+              radius: 0.56
+            };
+            const poopMat = new THREE.MeshStandardMaterial({
+              color: 0x6b3e19,
+              emissive: 0x261a05,
+              emissiveIntensity: 0.35,
+              roughness: 0.32
+            });
+            // Classic comedic 3-tier cartoon poop swirl
+            const t1 = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.16, 10, 18), poopMat);
+            t1.rotation.x = Math.PI / 2;
+            t1.position.y = -0.22;
+            const t2 = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.14, 10, 18), poopMat);
+            t2.rotation.x = Math.PI / 2;
+            t2.position.y = 0.02;
+            const t3 = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.34, 14), poopMat);
+            t3.position.set(0.03, 0.28, 0);
+            t3.rotation.z = -0.22;
+            root.add(t1, t2, t3);
+
+            // Two tiny buzzing cartoon flies orbiting the poop!
+            const flyMat = new THREE.MeshBasicMaterial({ color: 0x161618 });
+            const flyPivot = new THREE.Group();
+            flyPivot.name = 'flies';
+            [0, Math.PI].forEach(a => {
+              const fly = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), flyMat);
+              fly.position.set(Math.cos(a) * 0.56, 0.2 + Math.sin(a) * 0.1, Math.sin(a) * 0.56);
+              flyPivot.add(fly);
+            });
+            root.add(flyPivot);
+            break;
+          }
+
+          case 'dead_chicken': {
+            meta = {
+              kind, category: 'hazard', label: '死雞!!', en: 'Plucked Dead Chicken',
+              koHeadline: 'Clucked Out! K.O. by a Plucked Dead Chicken!',
+              koSub: '高空擲落隻死雞！嚇到魂飛魄散！(-500分)',
+              radius: 0.60
+            };
+            const skinMat = new THREE.MeshStandardMaterial({
+              color: 0xf2c6b6,
+              emissive: 0x2e280f,
+              emissiveIntensity: 0.28,
+              roughness: 0.5
+            });
+            const legMat = new THREE.MeshStandardMaterial({ color: 0xe6ad35, roughness: 0.55 });
+            const combMat = new THREE.MeshStandardMaterial({ color: 0xc92c3e, roughness: 0.5 });
+
+            // Plump plucked chicken torso (upside down comical pose)
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), skinMat);
+            body.scale.set(1.25, 0.92, 0.92);
+            body.castShadow = true;
+            root.add(body);
+
+            // Stubby folded plucked wings
+            [-0.4, 0.4].forEach(wz => {
+              const wing = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), skinMat);
+              wing.scale.set(1.1, 0.55, 0.5);
+              wing.position.set(-0.05, 0.02, wz);
+              root.add(wing);
+            });
+
+            // Two yellow drumsticks sticking straight out!
+            [-0.18, 0.18].forEach(lz => {
+              const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.095, 0.44, 8), legMat);
+              drum.position.set(-0.34, 0.34, lz);
+              drum.rotation.z = 0.55;
+              root.add(drum);
+            });
+
+            // Floppy neck + cartoon chicken head + yellow beak + red comb
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), skinMat);
+            head.position.set(0.48, -0.14, 0);
+            root.add(head);
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 6), legMat);
+            beak.rotation.z = -Math.PI / 2 - 0.3;
+            beak.position.set(0.66, -0.18, 0);
+            root.add(beak);
+            const comb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), combMat);
+            comb.scale.set(1.3, 0.8, 0.5);
+            comb.position.set(0.46, 0.02, 0);
+            root.add(comb);
+            break;
+          }
+
+          case 'smelly_sock': {
+            meta = {
+              kind, category: 'hazard', label: '臭襪!!', en: 'Smelly Torn Sock',
+              koHeadline: 'K.O. by a Smelly Torn Sock!',
+              koSub: '千年爛臭襪笠頭！毒氣攻心即時暈低！(-500分)',
+              radius: 0.56
+            };
+            const sockMat = new THREE.MeshStandardMaterial({
+              map: this.sockTex,
+              emissive: 0x22380c,
+              emissiveIntensity: 0.42,
+              roughness: 0.85
+            });
+            // Curled L-shaped dirty tube sock
+            const ankle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.66, 14), sockMat);
+            ankle.position.set(-0.14, 0.18, 0);
+            ankle.rotation.z = 0.16;
+            ankle.castShadow = true;
+            root.add(ankle);
+
+            const heel = new THREE.Mesh(new THREE.SphereGeometry(0.185, 12, 10), sockMat);
+            heel.position.set(-0.18, -0.16, 0);
+            root.add(heel);
+
+            const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.44, 8, 12), sockMat);
+            foot.rotation.z = Math.PI / 2 - 0.18;
+            foot.position.set(0.14, -0.22, 0);
+            foot.castShadow = true;
+            root.add(foot);
+            break;
+          }
+
+          case 'dead_rat': {
+            meta = {
+              kind, category: 'hazard', label: '死老鼠!!', en: 'Dead Rat',
+              koHeadline: 'Alley Ambush! K.O. by a Dead Rat!',
+              koSub: '城寨大肥死老鼠跌落托盤！反胃出局！(-500分)',
+              radius: 0.58
+            };
+            const furMat = new THREE.MeshStandardMaterial({
+              color: 0x73757d,
+              emissive: 0x1a2610,
+              emissiveIntensity: 0.32,
+              roughness: 0.8
+            });
+            const pinkMat = new THREE.MeshStandardMaterial({ color: 0xe89ca8, roughness: 0.55 });
+            const toothMat = new THREE.MeshBasicMaterial({ color: 0xfffce8 });
+
+            // Upside-down plump alley rat body
+            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.48, 8, 14), furMat);
+            body.rotation.z = Math.PI / 2;
+            body.castShadow = true;
+            root.add(body);
+
+            // Pointy snout + pink nose + comical buck teeth
+            const snout = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.36, 10), furMat);
+            snout.rotation.z = -Math.PI / 2;
+            snout.position.set(0.46, -0.02, 0);
+            root.add(snout);
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), pinkMat);
+            nose.position.set(0.64, -0.02, 0);
+            root.add(nose);
+
+            const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.07), toothMat);
+            tooth.position.set(0.50, 0.09, 0.02);
+            root.add(tooth);
+
+            // Oversized round pink cartoon rat ears
+            [-0.17, 0.17].forEach(ez => {
+              const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 12), pinkMat);
+              ear.rotation.x = Math.PI / 2;
+              ear.position.set(0.26, -0.14, ez);
+              root.add(ear);
+            });
+
+            // 4 stiff little pink legs sticking upward
+            [[-0.22, -0.14], [-0.22, 0.14], [0.16, -0.14], [0.16, 0.14]].forEach(([lx, lz]) => {
+              const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.28, 6), pinkMat);
+              leg.position.set(lx, 0.26, lz);
+              root.add(leg);
+            });
+
+            // Long curled pink rat tail
+            const tailCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(-0.42, 0.0, 0),
+              new THREE.Vector3(-0.68, 0.14, 0.08),
+              new THREE.Vector3(-0.82, -0.04, -0.06),
+              new THREE.Vector3(-0.96, 0.16, 0.04)
+            ]);
+            const tail = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 12, 0.032, 6, false), pinkMat);
+            root.add(tail);
+            break;
+          }
+        }
+
+        root.scale.setScalar(1.14);
+
+        // Subtle soft dark drop shadow on the alley floor (no glowing halo/ring!)
+        const shadowRing = new THREE.Mesh(
+          new THREE.CircleGeometry(0.42, 20),
+          new THREE.MeshBasicMaterial({
+            map: this.softGlowTex,
+            color: 0x05030a,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false
+          })
+        );
+        shadowRing.rotation.x = -Math.PI / 2;
+
+        return { mesh: root, shadowRing, meta };
+      }
+    }
+
+    /* =========================================================================
+       6. LIGHTWEIGHT 3D SPRITE PARTICLE SYSTEM
+       Steam puffs, green hazard stink trails, golden fever sparkles, splats & wind
+    ========================================================================= */
+    class ParticleSystem {
+      constructor(scene) {
+        this.scene = scene;
+        this.tex = TextureFactory.createSoftParticle();
+        this.particles = [];
+        this.pool = [];
+      }
+
+      _getSprite(colorHex, blending = THREE.AdditiveBlending) {
+        let sp;
+        if (this.pool.length > 0) {
+          sp = this.pool.pop();
+          sp.material.color.setHex(colorHex);
+          sp.material.blending = blending;
+          sp.visible = true;
+        } else {
+          const mat = new THREE.SpriteMaterial({
+            map: this.tex,
+            color: colorHex,
+            transparent: true,
+            opacity: 1,
+            depthWrite: false,
+            blending
+          });
+          sp = new THREE.Sprite(mat);
+          this.scene.add(sp);
+        }
+        return sp;
+      }
+
+      spawn(opts) {
+        const sp = this._getSprite(opts.color ?? 0xffffff, opts.blending ?? THREE.AdditiveBlending);
+        sp.position.set(opts.x, opts.y, opts.z ?? 0.5);
+        const startSize = opts.size ?? 0.35;
+        sp.scale.set(startSize, startSize, 1);
+        this.particles.push({
+          sprite: sp,
+          vx: opts.vx ?? 0,
+          vy: opts.vy ?? 1,
+          vz: opts.vz ?? 0,
+          gravity: opts.gravity ?? 0,
+          age: 0,
+          life: opts.life ?? 0.7,
+          startSize,
+          endSize: opts.endSize ?? startSize * 1.8,
+          startOpacity: opts.opacity ?? 0.85
+        });
+      }
+
+      emitSteam(x, y, z = 0.6) {
+        this.spawn({
+          x: x + (Math.random() - 0.5) * 0.28,
+          y: y + 0.3,
+          z,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: 1.0 + Math.random() * 0.6,
+          color: 0xfff8ec,
+          size: 0.24,
+          endSize: 0.68,
+          life: 0.65,
+          opacity: 0.48,
+          blending: THREE.NormalBlending
+        });
+      }
+
+      emitStink(x, y, z = 0.6) {
+        this.spawn({
+          x: x + (Math.random() - 0.5) * 0.42,
+          y: y + 0.15,
+          z,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: 0.9 + Math.random() * 0.75,
+          color: Math.random() > 0.35 ? 0x76ff2e : 0xa9e024,
+          size: 0.32,
+          endSize: 0.85,
+          life: 0.72,
+          opacity: 0.56,
+          blending: THREE.NormalBlending
+        });
+      }
+
+      emitCatchBurst(x, y, isFever = false) {
+        const palette = isFever
+          ? [0xffe75c, 0xffae19, 0xffffff]
+          : [0xffe46b, 0xff7096, 0x4df5ff, 0xffffff];
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + Math.random() * 0.3;
+          const spd = 2.0 + Math.random() * 3.6;
+          this.spawn({
+            x, y, z: 0.7,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd + 1.8,
+            vz: (Math.random() - 0.5) * 1.4,
+            gravity: -6.5,
+            color: palette[i % palette.length],
+            size: 0.26 + Math.random() * 0.16,
+            endSize: 0.04,
+            life: 0.55 + Math.random() * 0.25,
+            opacity: 0.95
+          });
+        }
+      }
+
+      emitHazardSplat(x, y) {
+        for (let i = 0; i < 28; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = 1.6 + Math.random() * 5.2;
+          this.spawn({
+            x, y, z: 0.8,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd + 2.2,
+            vz: (Math.random() - 0.5) * 2.0,
+            gravity: -7.0,
+            color: i % 3 === 0 ? 0x9eff2e : i % 3 === 1 ? 0x52c41a : 0x7a5624,
+            size: 0.42 + Math.random() * 0.3,
+            endSize: 0.85,
+            life: 0.75 + Math.random() * 0.35,
+            opacity: 0.88,
+            blending: THREE.NormalBlending
+          });
+        }
+      }
+
+      emitWindStreak(windDir) {
+        this.spawn({
+          x: -windDir * 9.5,
+          y: 1.5 + Math.random() * 9.5,
+          z: -1.5 + Math.random() * 2.5,
+          vx: windDir * (14 + Math.random() * 7),
+          vy: -0.6 + Math.random() * 0.8,
+          color: 0xdff6ff,
+          size: 0.42,
+          endSize: 0.18,
+          life: 0.85,
+          opacity: 0.28
+        });
+      }
+
+      update(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            p.sprite.visible = false;
+            this.pool.push(p.sprite);
+            this.particles.splice(i, 1);
+            continue;
+          }
+          const t = p.age / p.life;
+          p.vy += p.gravity * dt;
+          p.sprite.position.x += p.vx * dt;
+          p.sprite.position.y += p.vy * dt;
+          p.sprite.position.z += p.vz * dt;
+          const sz = THREE.MathUtils.lerp(p.startSize, p.endSize, t);
+          p.sprite.scale.set(sz, sz, 1);
+          p.sprite.material.opacity = p.startOpacity * (1 - t);
+        }
+      }
+    }
+
+    /* =========================================================================
+       7. MAIN 2.5D ARCADE GAME ENGINE, CONTROLS & UI CONTROLLER
+    ========================================================================= */
+    class KowloonCatchGame {
+      constructor() {
+        this.container = document.getElementById('game-canvas-wrap');
+        this.audio = new AudioEngine();
+
+        // Game state
+        this.mode = 'select'; // 'select' | 'playing' | 'paused' | 'dying' | 'gameover'
+        this.selectedChar = 'male';
+        this.score = 0;
+        this.highScore = Number(localStorage.getItem('kowloon_catch_79_best') || 0);
+        this.lives = 3;
+        this.level = 1;
+        this.snacksCaught = 0;
+        this.streak = 0;
+        this.maxCombo = 1;
+        this.comboMult = 1;
+
+        // Fever power-up state (Silk-Stocking Milk Tea)
+        this.feverTimer = 0;
+        this.hasShield = false;
+
+        // Playfield bounds
+        this.playHalfWidth = 5.65;
+        this.playerX = 0;
+        this.playerVx = 0;
+        this.targetDragX = null;
+
+        // Input state
+        this.keys = { left: false, right: false };
+        this.isDragging = false;
+        this.pointerNdcX = 0;
+
+        // Spawning & environmental event timers
+        this.items = [];
+        this.spawnTimer = 0.8;
+        this.lastGoodSpawnX = 0;
+        this.kaiTakTimer = 14 + Math.random() * 6;
+
+        // Camera juice
+        this.shakeIntensity = 0;
+        this.toastTimer = 0;
+        this.deathDelayTimer = 0;
+        this.pendingDeathInfo = null;
+
+        this._initThree();
+        this._initWorld();
+        this._initUI();
+        this._initControls();
+        this._updateSelectStageLayout();
+        this._refreshHUD();
+
+        this.clock = new THREE.Clock();
+        this._animate();
+      }
+
+      _initThree() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x110c1c);
+        this.scene.fog = new THREE.FogExp2(0x181124, 0.029);
+
+        this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.2, 65);
+        this.camera.position.set(0, 4.7, 16.5);
+        this.camera.lookAt(0, 4.1, 0);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.12;
+        this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        this.container.appendChild(this.renderer.domElement);
+
+        // Post-processing bloom for authentic glowing Cantonese neon signs & Milk Tea golden aura
+        this.composer = null;
+        try {
+          this.composer = new EffectComposer(this.renderer);
+          this.composer.addPass(new RenderPass(this.scene, this.camera));
+          this.bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight),
+            0.26, // strength (crisp neon glow without washing out text)
+            0.46, // radius
+            0.84  // threshold
+          );
+          this.composer.addPass(this.bloomPass);
+          this.composer.addPass(new OutputPass());
+        } catch (err) {
+          console.warn('Bloom composer fallback to standard renderer:', err);
+          this.composer = null;
+        }
+
+        window.addEventListener('resize', () => this._onResize());
+        this._onResize();
+      }
+
+      _onResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const aspect = w / Math.max(1, h);
+
+        this.camera.aspect = aspect;
+        // Pull camera slightly back on narrow portrait mobile screens so full play lane stays visible!
+        if (aspect < 0.85) {
+          this.camera.fov = 52;
+          this.baseCamZ = 20.8;
+          this.baseCamY = 5.4;
+        } else if (aspect < 1.25) {
+          this.camera.fov = 46;
+          this.baseCamZ = 18.2;
+          this.baseCamY = 5.1;
+        } else {
+          this.camera.fov = 42;
+          this.baseCamZ = 16.4;
+          this.baseCamY = 4.95;
+        }
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+        if (this.composer) {
+          this.composer.setSize(w, h);
+        }
+      }
+
+      _initWorld() {
+        this.env = new EnvironmentBuilder(this.scene);
+        this.itemFactory = new ItemFactory();
+        this.particles = new ParticleSystem(this.scene);
+
+        // Build both stylized 3D characters upfront for instant Character Select showcase & zero-lag play!
+        this.maleRig = new PlayerRig('male');
+        this.femaleRig = new PlayerRig('female');
+        this.scene.add(this.maleRig.root, this.femaleRig.root);
+
+        // Glowing neon selection podium rings shown on the Character Select screen
+        this.selectRings = new THREE.Group();
+        const makeRing = (x, color) => {
+          const m = new THREE.Mesh(
+            new THREE.RingGeometry(0.95, 1.22, 32),
+            new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+          );
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(x, 0.04, 0.2);
+          return m;
+        };
+        this.maleRing = makeRing(-2.1, 0x2cf6ff);
+        this.femaleRing = makeRing(2.1, 0xff5ce1);
+        this.selectRings.add(this.maleRing, this.femaleRing);
+        this.scene.add(this.selectRings);
+
+        this.activeRig = this.maleRig;
+      }
+
+      _initUI() {
+        this.ui = {
+          selectScreen: document.getElementById('select-screen'),
+          hud: document.getElementById('hud'),
+          vignette: document.getElementById('vignette-overlay'),
+          popupLayer: document.getElementById('popup-layer'),
+          score: document.getElementById('hud-score'),
+          level: document.getElementById('hud-level'),
+          levelPips: document.getElementById('hud-level-pips'),
+          comboBadge: document.getElementById('hud-combo-badge'),
+          combo: document.getElementById('hud-combo'),
+          lives: document.getElementById('hud-lives'),
+          feverBanner: document.getElementById('fever-banner'),
+          feverFill: document.getElementById('fever-bar-fill'),
+          shieldPill: document.getElementById('shield-pill'),
+          kaiTakAlert: document.getElementById('kaitak-alert'),
+          centerToast: document.getElementById('center-toast'),
+          toastMain: document.getElementById('toast-main'),
+          toastSub: document.getElementById('toast-sub'),
+          selectHighScore: document.getElementById('select-highscore'),
+          cardMale: document.getElementById('card-male'),
+          cardFemale: document.getElementById('card-female'),
+          btnStart: document.getElementById('btn-start'),
+          btnMute: document.getElementById('btn-mute'),
+          btnSelectMute: document.getElementById('btn-select-mute'),
+          btnPause: document.getElementById('btn-pause'),
+          pauseModal: document.getElementById('pause-modal'),
+          btnResume: document.getElementById('btn-resume'),
+          btnPauseMenu: document.getElementById('btn-pause-menu'),
+          goModal: document.getElementById('gameover-modal'),
+          goBadge: document.getElementById('go-badge'),
+          goHeadline: document.getElementById('go-headline'),
+          goSub: document.getElementById('go-sub'),
+          goNewRecord: document.getElementById('go-new-record'),
+          goScore: document.getElementById('go-score'),
+          goBest: document.getElementById('go-best'),
+          goCaught: document.getElementById('go-caught'),
+          goLvCombo: document.getElementById('go-lv-combo'),
+          btnRetry: document.getElementById('btn-retry'),
+          btnChangeChar: document.getElementById('btn-change-char')
+        };
+
+        // Build 10 LCD progress pips for Level Up counter
+        this.ui.levelPips.innerHTML = '';
+        for (let i = 0; i < 10; i++) {
+          const pip = document.createElement('span');
+          pip.className = 'lcd-pip';
+          this.ui.levelPips.appendChild(pip);
+        }
+
+        // Build 3 retro Game & Watch LCD dim-sum/heart life icons
+        const lifeSvg = `<svg viewBox="0 0 24 22"><path d="M12 20.5s-8.5-5.3-10.2-10C.5 6.8 2.8 3 6.6 3c2.3 0 4.1 1.2 5.4 3.1C13.3 4.2 15.1 3 17.4 3c3.8 0 6.1 3.8 4.8 7.5-1.7 4.7-10.2 10-10.2 10z"/></svg>`;
+        this.ui.lives.innerHTML = '';
+        for (let i = 0; i < 3; i++) {
+          const el = document.createElement('span');
+          el.className = 'lcd-life-icon';
+          el.innerHTML = lifeSvg;
+          this.ui.lives.appendChild(el);
+        }
+
+        // Character selection clicks
+        const pickChar = (c) => {
+          this.selectedChar = c;
+          this.ui.cardMale.classList.toggle('selected', c === 'male');
+          this.ui.cardFemale.classList.toggle('selected', c === 'female');
+          this.audio.playSelect(c === 'female');
+        };
+        this.ui.cardMale.addEventListener('click', () => pickChar('male'));
+        this.ui.cardFemale.addEventListener('click', () => pickChar('female'));
+
+        this.ui.btnStart.addEventListener('click', () => this.startGame());
+        this.ui.btnRetry.addEventListener('click', () => this.startGame());
+        this.ui.btnChangeChar.addEventListener('click', () => this.returnToSelect());
+        this.ui.btnPauseMenu.addEventListener('click', () => this.returnToSelect());
+        this.ui.btnPause.addEventListener('click', () => this.togglePause());
+        this.ui.btnResume.addEventListener('click', () => this.togglePause());
+
+        const handleMute = () => {
+          this.audio.unlock();
+          const m = this.audio.toggleMute();
+          const icon = m ? '🔇' : '🔊';
+          this.ui.btnMute.textContent = icon;
+          this.ui.btnSelectMute.textContent = icon;
+        };
+        this.ui.btnMute.addEventListener('click', handleMute);
+        this.ui.btnSelectMute.addEventListener('click', handleMute);
+
+        this._updateBestDisplays();
+      }
+
+      _initControls() {
+        window.addEventListener('keydown', (e) => {
+          const code = e.code;
+          if (code === 'ArrowLeft' || code === 'KeyA') {
+            this.keys.left = true;
+            this.targetDragX = null;
+          } else if (code === 'ArrowRight' || code === 'KeyD') {
+            this.keys.right = true;
+            this.targetDragX = null;
+          } else if (code === 'KeyP' || code === 'Escape') {
+            if (this.mode === 'playing' || this.mode === 'paused') this.togglePause();
+          } else if (code === 'KeyM') {
+            const m = this.audio.toggleMute();
+            this.ui.btnMute.textContent = m ? '🔇' : '🔊';
+            this.ui.btnSelectMute.textContent = m ? '🔇' : '🔊';
+          } else if (code === 'Enter' || code === 'Space') {
+            if (this.mode === 'select') {
+              e.preventDefault();
+              this.startGame();
+            } else if (this.mode === 'gameover') {
+              e.preventDefault();
+              this.startGame();
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
+          if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
+        });
+
+        // Smooth Pointer Drag (works identically for Desktop Mouse Drag AND Mobile Touch Drag!)
+        const canvasEl = this.renderer.domElement;
+        const screenToWorldX = (clientX) => {
+          const rect = canvasEl.getBoundingClientRect();
+          const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+          this.pointerNdcX = ndcX;
+          // Project ray onto z = 0.2 play plane
+          const rayVec = new THREE.Vector3(ndcX, 0, 0.5).unproject(this.camera);
+          const dir = rayVec.sub(this.camera.position).normalize();
+          const t = (0.2 - this.camera.position.z) / dir.z;
+          const worldX = this.camera.position.x + dir.x * t;
+          return THREE.MathUtils.clamp(worldX, -this.playHalfWidth, this.playHalfWidth);
+        };
+
+        canvasEl.addEventListener('pointerdown', (e) => {
+          if (this.mode !== 'playing') return;
+          this.audio.unlock();
+          this.isDragging = true;
+          canvasEl.setPointerCapture?.(e.pointerId);
+          this.targetDragX = screenToWorldX(e.clientX);
+        });
+
+        canvasEl.addEventListener('pointermove', (e) => {
+          const rect = canvasEl.getBoundingClientRect();
+          this.pointerNdcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          if (this.mode === 'playing' && this.isDragging) {
+            this.targetDragX = screenToWorldX(e.clientX);
+          }
+        });
+
+        const stopDrag = () => {
+          this.isDragging = false;
+          this.targetDragX = null;
+        };
+        canvasEl.addEventListener('pointerup', stopDrag);
+        canvasEl.addEventListener('pointercancel', stopDrag);
+        window.addEventListener('blur', () => {
+          this.keys.left = false;
+          this.keys.right = false;
+          stopDrag();
+        });
+      }
+
+      _updateSelectStageLayout() {
+        this.maleRig.resetState();
+        this.femaleRig.resetState();
+        this.maleRig.root.visible = true;
+        this.femaleRig.root.visible = true;
+        this.maleRig.root.position.set(-2.1, 0.02, 0.2);
+        this.femaleRig.root.position.set(2.1, 0.02, 0.2);
+        this.selectRings.visible = true;
+      }
+
+      _clearItems() {
+        for (const it of this.items) {
+          this.scene.remove(it.mesh);
+          this.scene.remove(it.shadowRing);
+        }
+        this.items = [];
+      }
+
+      startGame() {
+        this.audio.playStart();
+        this._clearItems();
+
+        this.mode = 'playing';
+        this.score = 0;
+        this.lives = 3;
+        this.level = 1;
+        this.snacksCaught = 0;
+        this.streak = 0;
+        this.maxCombo = 1;
+        this.comboMult = 1;
+        this.feverTimer = 0;
+        this.hasShield = false;
+        this.playerX = 0;
+        this.playerVx = 0;
+        this.targetDragX = null;
+        this.spawnTimer = 0.65;
+        this.kaiTakTimer = 10 + Math.random() * 4;
+        this.shakeIntensity = 0;
+        this.pendingDeathInfo = null;
+
+        this.selectRings.visible = false;
+        this.maleRig.resetState();
+        this.femaleRig.resetState();
+
+        this.activeRig = this.selectedChar === 'male' ? this.maleRig : this.femaleRig;
+        this.maleRig.root.visible = this.selectedChar === 'male';
+        this.femaleRig.root.visible = this.selectedChar === 'female';
+        this.activeRig.root.position.set(0, 0, 0.2);
+
+        this.ui.selectScreen.classList.add('hidden');
+        this.ui.goModal.classList.remove('visible');
+        this.ui.pauseModal.classList.remove('visible');
+        this.ui.hud.classList.add('visible');
+        this.ui.vignette.className = '';
+        this.ui.kaiTakAlert.classList.remove('active');
+
+        this._refreshHUD();
+        this._showCenterToast('READY? 開波!', '接住港式小食 · 閃開高空垃圾!', 1.25);
+      }
+
+      returnToSelect() {
+        this._clearItems();
+        this.mode = 'select';
+        this.feverTimer = 0;
+        this.hasShield = false;
+        this.ui.hud.classList.remove('visible');
+        this.ui.goModal.classList.remove('visible');
+        this.ui.pauseModal.classList.remove('visible');
+        this.ui.selectScreen.classList.remove('hidden');
+        this.ui.vignette.className = '';
+        this.ui.kaiTakAlert.classList.remove('active');
+        this._updateSelectStageLayout();
+        this._updateBestDisplays();
+      }
+
+      togglePause() {
+        if (this.mode === 'playing') {
+          this.mode = 'paused';
+          this.ui.pauseModal.classList.add('visible');
+        } else if (this.mode === 'paused') {
+          this.mode = 'playing';
+          this.ui.pauseModal.classList.remove('visible');
+          this.clock.getDelta(); // avoid huge dt jump
+        }
+      }
+
+      _updateBestDisplays() {
+        const formatted = String(this.highScore).padStart(6, '0');
+        this.ui.selectHighScore.textContent = `BEST: ${formatted}`;
+      }
+
+      _refreshHUD(blinkLostIndex = -1) {
+        this.ui.score.textContent = String(this.score);
+        this.ui.level.textContent = String(this.level);
+
+        const progressInLevel = this.snacksCaught % 10;
+        const pips = this.ui.levelPips.children;
+        for (let i = 0; i < pips.length; i++) {
+          pips[i].classList.toggle('filled', i < progressInLevel);
+        }
+
+        this.ui.combo.textContent = `x${this.comboMult}`;
+        this.ui.comboBadge.classList.toggle('hot', this.comboMult >= 2);
+
+        const lifeIcons = this.ui.lives.children;
+        for (let i = 0; i < lifeIcons.length; i++) {
+          lifeIcons[i].classList.toggle('lost', i >= this.lives);
+          if (i === blinkLostIndex) {
+            lifeIcons[i].classList.remove('blink');
+            void lifeIcons[i].offsetWidth;
+            lifeIcons[i].classList.add('blink');
+          }
+        }
+
+        const feverOn = this.feverTimer > 0;
+        this.ui.feverBanner.classList.toggle('active', feverOn);
+        this.ui.vignette.classList.toggle('fever-active', feverOn);
+        if (feverOn) {
+          this.ui.feverFill.style.width = `${Math.max(0, Math.min(100, (this.feverTimer / 5.0) * 100))}%`;
+          this.ui.shieldPill.textContent = this.hasShield ? '🛡️ SHIELD ON' : '⚡ SPEED BOOST';
+        }
+      }
+
+      _showCenterToast(mainText, subText, duration = 1.6) {
+        this.ui.toastMain.textContent = mainText;
+        this.ui.toastSub.textContent = subText;
+        this.ui.centerToast.classList.add('show');
+        this.toastTimer = duration;
+      }
+
+      _spawnFloatingText(worldX, worldY, text, cssClass = 'good') {
+        const v = new THREE.Vector3(worldX, worldY, 0.5).project(this.camera);
+        const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        const el = document.createElement('div');
+        el.className = `float-popup ${cssClass}`;
+        el.textContent = text;
+        el.style.left = `${sx}px`;
+        el.style.top = `${sy}px`;
+        this.ui.popupLayer.appendChild(el);
+        setTimeout(() => el.remove(), 980);
+      }
+
+      _flashVignette(cls) {
+        this.ui.vignette.classList.remove('splat-flash', 'hurt-flash');
+        void this.ui.vignette.offsetWidth;
+        this.ui.vignette.classList.add(cls);
+        setTimeout(() => this.ui.vignette.classList.remove(cls), 380);
+      }
+
+      _spawnFallingItem() {
+        // Difficulty curve scales cleanly with level!
+        const lv = this.level;
+        const hazardChance = Math.min(0.46, 0.21 + (lv - 1) * 0.042);
+        const powerupChance = this.feverTimer > 0 ? 0.025 : 0.075;
+
+        const r = Math.random();
+        let kind;
+        const goods = ['char_siu_bao', 'put_chai_ko', 'curry_fishball', 'egg_waffle'];
+        const hazards = ['poop', 'dead_chicken', 'smelly_sock', 'dead_rat'];
+
+        if (r < powerupChance) {
+          kind = 'milk_tea';
+        } else if (r < powerupChance + hazardChance) {
+          kind = hazards[Math.floor(Math.random() * hazards.length)];
+        } else {
+          kind = goods[Math.floor(Math.random() * goods.length)];
+        }
+
+        const built = this.itemFactory.create(kind);
+
+        // Fair anti-impossible horizontal placement:
+        // Good snacks stay reachable from previous good snack; hazards avoid stacking directly inside a falling good snack.
+        let spawnX = (Math.random() * 2 - 1) * (this.playHalfWidth - 0.35);
+        if (built.meta.category === 'good') {
+          const maxReach = Math.max(4.6, 8.2 - lv * 0.25);
+          spawnX = THREE.MathUtils.clamp(
+            this.lastGoodSpawnX + (Math.random() * 2 - 1) * maxReach,
+            -this.playHalfWidth + 0.35,
+            this.playHalfWidth - 0.35
+          );
+          this.lastGoodSpawnX = spawnX;
+        } else if (built.meta.category === 'hazard') {
+          // Ensure hazard doesn't spawn dead-on top of a freshly spawned good item
+          for (let tries = 0; tries < 5; tries++) {
+            const tooClose = this.items.some(
+              other => other.y > 8.6 && other.meta.category !== 'hazard' && Math.abs(other.x - spawnX) < 1.8
+            );
+            if (!tooClose) break;
+            spawnX = (Math.random() * 2 - 1) * (this.playHalfWidth - 0.35);
+          }
+        }
+
+        const baseSpeed = 3.55 + (lv - 1) * 0.56 + (Math.random() * 0.75);
+        const speedMult = built.meta.category === 'hazard' ? 1.07 : built.meta.category === 'powerup' ? 0.94 : 1.0;
+
+        built.mesh.position.set(spawnX, 10.35, 0.25);
+        built.shadowRing.position.set(spawnX, 0.03, 0.25);
+        this.scene.add(built.mesh, built.shadowRing);
+
+        this.items.push({
+          mesh: built.mesh,
+          shadowRing: built.shadowRing,
+          meta: built.meta,
+          x: spawnX,
+          y: 10.35,
+          vy: baseSpeed * speedMult,
+          vx: 0,
+          spinX: (Math.random() - 0.5) * 1.4,
+          spinY: (Math.random() > 0.5 ? 1 : -1) * (1.2 + Math.random() * 1.5),
+          spinZ: (Math.random() - 0.5) * 1.1,
+          particleTimer: 0,
+          deflected: false
+        });
+      }
+
+      _handleCatch(item) {
+        const m = item.meta;
+        const catchPos = new THREE.Vector3();
+        this.activeRig.getCatchWorldPos(catchPos);
+
+        if (m.category === 'good') {
+          this.streak++;
+          const prevMult = this.comboMult;
+          this.comboMult = this.streak >= 20 ? 5 : this.streak >= 10 ? 3 : this.streak >= 5 ? 2 : 1;
+          if (this.comboMult > this.maxCombo) this.maxCombo = this.comboMult;
+
+          const feverBonus = this.feverTimer > 0 ? 1.5 : 1.0;
+          const pts = Math.round(m.points * this.comboMult * feverBonus);
+          this.score += pts;
+          this.snacksCaught++;
+
+          this.activeRig.triggerCatch(this.comboMult);
+          this.particles.emitCatchBurst(catchPos.x, catchPos.y + 0.2, this.feverTimer > 0);
+          this.audio.playCatch(this.streak, this.comboMult);
+
+          if (this.comboMult > prevMult) {
+            this.audio.playComboUp(this.comboMult);
+            this._spawnFloatingText(catchPos.x, catchPos.y + 1.25, `COMBO x${this.comboMult}!`, 'combo');
+          }
+          this._spawnFloatingText(catchPos.x, catchPos.y + 0.65, `${m.label} +${pts}`, 'good');
+
+          // Every 10 snacks caught triggers LEVEL UP!
+          if (this.snacksCaught > 0 && this.snacksCaught % 10 === 0) {
+            this.level++;
+            this.audio.playLevelUp();
+            this.shakeIntensity = Math.max(this.shakeIntensity, 0.25);
+            this.particles.emitCatchBurst(this.playerX, 3.2, true);
+            this._showCenterToast(`LEVEL ${this.level}!`, 'LEVEL UP! 速度加快 · 更多高空雜物!', 1.85);
+          }
+
+          this._refreshHUD();
+          return true;
+        }
+
+        if (m.category === 'powerup') {
+          // Silk-Stocking Milk Tea -> 5s Tea Time Fever (faster speed + golden shield blocking 1 hazard!)
+          this.feverTimer = 5.0;
+          this.hasShield = true;
+          this.score += m.points;
+          this.activeRig.triggerCatch(3);
+          this.activeRig.setFeverVisual(true, true);
+          this.particles.emitCatchBurst(catchPos.x, catchPos.y + 0.25, true);
+          this.audio.playPowerup();
+          this._spawnFloatingText(catchPos.x, catchPos.y + 0.85, `☕ ${m.label} +${m.points}`, 'fever');
+          this._showCenterToast('TEA TIME FEVER!', '絲襪奶茶狂熱 · 5秒加速 + 金鐘罩擋一次!', 1.7);
+          this._refreshHUD();
+          return true;
+        }
+
+        if (m.category === 'hazard') {
+          // Golden aura shield blocks 1 hazard!
+          if (this.feverTimer > 0 && this.hasShield) {
+            this.hasShield = false;
+            this.activeRig.setFeverVisual(true, false);
+            this.audio.playShieldBlock();
+            this.shakeIntensity = Math.max(this.shakeIntensity, 0.22);
+            this.particles.emitCatchBurst(catchPos.x, catchPos.y + 0.3, true);
+            this._spawnFloatingText(catchPos.x, catchPos.y + 1.1, '🛡️ SHIELD SAVED! 擋咗一劫!', 'fever');
+            // Knock the hazard flying comedically off-screen!
+            item.deflected = true;
+            item.vx = (item.x >= this.playerX ? 1 : -1) * 11.5;
+            item.vy = -8.5; // shoots upward (since y -= vy * dt)
+            this._refreshHUD();
+            return false; // keep flying briefly until off-screen
+          }
+
+          // Instant Penalty (-500 pts), comedic "EWW!" splat/stink effect & Instant Game Over!
+          this.score = Math.max(0, this.score - 500);
+          this.streak = 0;
+          this.comboMult = 1;
+          this.audio.playHazardSplat();
+          this.particles.emitHazardSplat(catchPos.x, catchPos.y + 0.25);
+          this._flashVignette('splat-flash');
+          this.shakeIntensity = 0.58;
+          this._spawnFloatingText(catchPos.x, catchPos.y + 0.9, 'EWW!! -500!', 'hazard');
+          this._refreshHUD();
+
+          this._beginDeathSequence({
+            isHazard: true,
+            badge: 'HAZARD K.O.! 毒氣出局!',
+            headline: m.koHeadline,
+            sub: m.koSub
+          });
+          return true;
+        }
+        return true;
+      }
+
+      _handleMissGood(item) {
+        this.streak = 0;
+        this.comboMult = 1;
+        this.lives = Math.max(0, this.lives - 1);
+        this.audio.playMiss();
+        this._flashVignette('hurt-flash');
+        this.shakeIntensity = Math.max(this.shakeIntensity, 0.22);
+        this._spawnFloatingText(item.x, 0.9, `MISS! ${item.meta.en}`, 'miss');
+        this._refreshHUD(this.lives);
+
+        if (this.lives <= 0) {
+          this._beginDeathSequence({
+            isHazard: false,
+            badge: 'OUT OF LIVES · 冇晒命!',
+            headline: 'Too Many Dropped Snacks!',
+            sub: '跌晒啲港式小食落地，老細炒魷魚啦！'
+          });
+        }
+      }
+
+      _beginDeathSequence(info) {
+        this.mode = 'dying';
+        this.pendingDeathInfo = info;
+        this.deathDelayTimer = 1.25;
+        this.feverTimer = 0;
+        this.hasShield = false;
+        this.activeRig.triggerDeath();
+        this.ui.kaiTakAlert.classList.remove('active');
+        this._refreshHUD();
+      }
+
+      _showGameOver() {
+        this.mode = 'gameover';
+        const isNewRecord = this.score > this.highScore;
+        if (isNewRecord) {
+          this.highScore = this.score;
+          localStorage.setItem('kowloon_catch_79_best', String(this.highScore));
+        }
+
+        const info = this.pendingDeathInfo || {
+          isHazard: false,
+          badge: 'GAME OVER',
+          headline: 'Alley Run Over!',
+          sub: '再接再厲！'
+        };
+
+        this.ui.goBadge.textContent = info.badge;
+        this.ui.goBadge.classList.toggle('missed-out', !info.isHazard);
+        this.ui.goHeadline.textContent = info.headline;
+        this.ui.goSub.textContent = info.sub;
+        this.ui.goNewRecord.classList.toggle('show', isNewRecord && this.score > 0);
+        this.ui.goScore.textContent = String(this.score);
+        this.ui.goBest.textContent = String(this.highScore);
+        this.ui.goCaught.textContent = String(this.snacksCaught);
+        this.ui.goLvCombo.textContent = `LV ${this.level} / x${this.maxCombo}`;
+        this.ui.goModal.classList.add('visible');
+        this._updateBestDisplays();
+      }
+
+      _updatePlaying(dt, elapsed) {
+        // 1. Fever timer update
+        if (this.feverTimer > 0) {
+          this.feverTimer = Math.max(0, this.feverTimer - dt);
+          if (this.feverTimer <= 0) {
+            this.hasShield = false;
+            this.activeRig.setFeverVisual(false, false);
+          } else {
+            this.activeRig.setFeverVisual(true, this.hasShield);
+            if (Math.random() < dt * 16) {
+              this.particles.spawn({
+                x: this.playerX + (Math.random() - 0.5) * 1.3,
+                y: 0.4 + Math.random() * 2.1,
+                z: 0.5,
+                vx: (Math.random() - 0.5) * 0.8,
+                vy: 1.4 + Math.random() * 1.2,
+                color: 0xffe45c,
+                size: 0.18,
+                endSize: 0.02,
+                life: 0.48,
+                opacity: 0.9
+              });
+            }
+          }
+          this._refreshHUD();
+        }
+
+        // 2. Responsive Player Controls (Keyboard + Mouse/Touch Drag)
+        const maxSpeed = this.feverTimer > 0 ? 15.2 : 10.6;
+        if (this.targetDragX !== null) {
+          const diff = this.targetDragX - this.playerX;
+          const desiredVx = THREE.MathUtils.clamp(diff * 16, -maxSpeed * 1.25, maxSpeed * 1.25);
+          this.playerVx = THREE.MathUtils.lerp(this.playerVx, desiredVx, Math.min(1, dt * 22));
+        } else {
+          const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+          if (dir !== 0) {
+            this.playerVx = THREE.MathUtils.lerp(this.playerVx, dir * maxSpeed, Math.min(1, dt * 18));
+          } else {
+            this.playerVx = THREE.MathUtils.lerp(this.playerVx, 0, Math.min(1, dt * 16));
+            if (Math.abs(this.playerVx) < 0.04) this.playerVx = 0;
+          }
+        }
+
+        this.playerX = THREE.MathUtils.clamp(
+          this.playerX + this.playerVx * dt,
+          -this.playHalfWidth,
+          this.playHalfWidth
+        );
+        this.activeRig.root.position.x = this.playerX;
+        this.activeRig.updateGameplay(dt, elapsed, this.playerVx, this.feverTimer > 0);
+
+        // 3. Kai Tak Airplane Flyover Environmental Event
+        this.kaiTakTimer -= dt;
+        if (this.kaiTakTimer <= 0) {
+          if (this.env.triggerKaiTakFlyby()) {
+            this.audio.playAirplaneRoar();
+            this.ui.kaiTakAlert.classList.add('active');
+          }
+          this.kaiTakTimer = 19 + Math.random() * 9;
+        }
+
+        const wind = this.env.getWindForce();
+        if (Math.abs(wind) > 0.18) {
+          this.shakeIntensity = Math.max(this.shakeIntensity, Math.abs(wind) * 0.065);
+          if (Math.random() < dt * 22) {
+            this.particles.emitWindStreak(Math.sign(wind));
+          }
+        } else if (!this.env.airplaneState.active) {
+          this.ui.kaiTakAlert.classList.remove('active');
+        }
+
+        // 4. Spawn new falling snacks & hazards
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this._spawnFallingItem();
+          const interval = Math.max(0.46, 1.38 - (this.level - 1) * 0.115);
+          this.spawnTimer = interval * (0.82 + Math.random() * 0.36);
+        }
+
+        // 5. Update falling items & generous crisp arcade catch detection
+        const catchPos = new THREE.Vector3();
+        this.activeRig.getCatchWorldPos(catchPos);
+
+        for (let i = this.items.length - 1; i >= 0; i--) {
+          const it = this.items[i];
+
+          if (it.deflected) {
+            it.x += it.vx * dt;
+            it.y -= it.vy * dt;
+            it.vy += 18 * dt;
+            it.mesh.position.set(it.x, it.y, 0.35);
+            it.mesh.rotation.z += dt * 14;
+            it.shadowRing.visible = false;
+            if (it.y > 14 || Math.abs(it.x) > 12 || it.y < -2) {
+              this.scene.remove(it.mesh, it.shadowRing);
+              this.items.splice(i, 1);
+            }
+            continue;
+          }
+
+          // Apply Kai Tak airplane wind gust sway to falling items!
+          const windTargetVx = wind * (it.meta.category === 'hazard' ? 0.85 : 1.05);
+          it.vx = THREE.MathUtils.lerp(it.vx, windTargetVx, Math.min(1, dt * 4.5));
+          it.x = THREE.MathUtils.clamp(it.x + it.vx * dt, -this.playHalfWidth + 0.15, this.playHalfWidth - 0.15);
+          it.y -= it.vy * dt;
+
+          it.mesh.position.set(it.x, it.y, 0.25);
+          it.mesh.rotation.x += it.spinX * dt;
+          it.mesh.rotation.y += it.spinY * dt;
+          it.mesh.rotation.z += it.spinZ * dt;
+
+          // Animate item-specific micro-details (flies around poop)
+          const flies = it.mesh.getObjectByName('flies');
+          if (flies) flies.rotation.y += dt * 9.0;
+
+          // Subtle ground drop shadow grows slightly sharper as item nears floor
+          it.shadowRing.position.x = it.x;
+          const heightRatio = THREE.MathUtils.clamp(1 - it.y / 10.35, 0.1, 1);
+          const shadowScale = 0.55 + heightRatio * 0.65;
+          it.shadowRing.scale.set(shadowScale, shadowScale, 1);
+          it.shadowRing.material.opacity = 0.12 + heightRatio * 0.36;
+
+          // Continuous signature particle trails (Steam on Char Siu Bao, Green Stink on ALL Hazards!)
+          it.particleTimer -= dt;
+          if (it.particleTimer <= 0) {
+            if (it.meta.steam) {
+              this.particles.emitSteam(it.x, it.y);
+              it.particleTimer = 0.11;
+            } else if (it.meta.category === 'hazard') {
+              this.particles.emitStink(it.x, it.y);
+              it.particleTimer = 0.085;
+            } else if (it.meta.category === 'powerup') {
+              this.particles.spawn({
+                x: it.x + (Math.random() - 0.5) * 0.5,
+                y: it.y + (Math.random() - 0.5) * 0.4,
+                z: 0.45,
+                vx: (Math.random() - 0.5) * 0.6,
+                vy: 0.9,
+                color: 0xffe45c,
+                size: 0.22,
+                endSize: 0.04,
+                life: 0.45,
+                opacity: 0.9
+              });
+              it.particleTimer = 0.09;
+            }
+          }
+
+          // Catch / Hazard collision test against player tray & body!
+          // Fair arcade hitboxes: slightly generous for catching good snacks, fair & tight for dodging hazards!
+          const dx = Math.abs(it.x - catchPos.x);
+          const dy = it.y - catchPos.y;
+          const hitX = it.meta.category === 'hazard' ? 0.94 : 1.24;
+          const hitYMin = it.meta.category === 'hazard' ? -0.95 : -0.52;
+          const hitYMax = it.meta.category === 'hazard' ? 0.88 : 0.72;
+
+          if (dx < hitX && dy >= hitYMin && dy <= hitYMax) {
+            const remove = this._handleCatch(it);
+            if (remove) {
+              this.scene.remove(it.mesh, it.shadowRing);
+              this.items.splice(i, 1);
+            }
+            if (this.mode !== 'playing') break;
+            continue;
+          }
+
+          // Hit alley ground
+          if (it.y <= 0.35) {
+            if (it.meta.category === 'good') {
+              this._handleMissGood(it);
+            } else if (it.meta.category === 'hazard') {
+              // Gross splat puff on ground when safely dodged!
+              this.particles.emitStink(it.x, 0.35);
+            }
+            this.scene.remove(it.mesh, it.shadowRing);
+            this.items.splice(i, 1);
+            if (this.mode !== 'playing') break;
+          }
+        }
+      }
+
+      _animate() {
+        requestAnimationFrame(() => this._animate());
+        const dt = Math.min(0.05, this.clock.getDelta());
+        const elapsed = this.clock.elapsedTime;
+
+        // Center toast hide timer
+        if (this.toastTimer > 0) {
+          this.toastTimer -= dt;
+          if (this.toastTimer <= 0) {
+            this.ui.centerToast.classList.remove('show');
+          }
+        }
+
+        if (this.mode !== 'paused') {
+          this.env.update(dt, elapsed);
+          this.particles.update(dt);
+        }
+
+        if (this.mode === 'select') {
+          this.maleRig.updateShowcase(dt, elapsed, this.selectedChar === 'male');
+          this.femaleRig.updateShowcase(dt, elapsed, this.selectedChar === 'female');
+
+          // Pulse neon spotlight rings under selected character
+          this.maleRing.material.opacity = this.selectedChar === 'male' ? 0.85 + Math.sin(elapsed * 6) * 0.15 : 0.25;
+          this.femaleRing.material.opacity = this.selectedChar === 'female' ? 0.85 + Math.sin(elapsed * 6) * 0.15 : 0.25;
+
+          // Subtle showcase camera parallax gently framing selected character above the UI cards
+          const targetCamX = (this.selectedChar === 'male' ? -0.55 : 0.55) + this.pointerNdcX * 0.45;
+          this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, targetCamX, dt * 3.5);
+          this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, 2.75, dt * 3.5);
+          this.camera.position.z = THREE.MathUtils.lerp(this.camera.position.z, this.baseCamZ * 0.72, dt * 3.5);
+          this.camera.lookAt(this.camera.position.x * 0.45, 1.15, 0);
+        } else if (this.mode === 'playing') {
+          this._updatePlaying(dt, elapsed);
+          this._updateGameplayCamera(dt);
+        } else if (this.mode === 'dying') {
+          this.activeRig.updateGameplay(dt, elapsed, 0, false);
+          this.deathDelayTimer -= dt;
+          this._updateGameplayCamera(dt);
+          if (this.deathDelayTimer <= 0) {
+            this._showGameOver();
+          }
+        } else if (this.mode === 'gameover') {
+          this.activeRig.updateGameplay(dt, elapsed, 0, false);
+          this._updateGameplayCamera(dt);
+        }
+
+        if (this.composer) {
+          this.composer.render();
+        } else {
+          this.renderer.render(this.scene, this.camera);
+        }
+      }
+
+      _updateGameplayCamera(dt) {
+        // Fixed front-facing 2.5D perspective with subtle cinematic parallax + shake!
+        const parallaxX = this.playerX * 0.16 + this.pointerNdcX * 0.22;
+        this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 1.45);
+        const sx = (Math.random() - 0.5) * this.shakeIntensity;
+        const sy = (Math.random() - 0.5) * this.shakeIntensity;
+
+        this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, parallaxX, Math.min(1, dt * 5.5)) + sx;
+        this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, this.baseCamY, Math.min(1, dt * 5.5)) + sy;
+        this.camera.position.z = THREE.MathUtils.lerp(this.camera.position.z, this.baseCamZ, Math.min(1, dt * 5.5));
+        this.camera.lookAt(parallaxX * 0.35, 4.45, 0);
+      }
+    }
+
+    // Boot game immediately
+    window.addEventListener('DOMContentLoaded', () => {
+      window.__kowloonGame = new KowloonCatchGame();
+    });
+  </script>
+</body>
+</html>
